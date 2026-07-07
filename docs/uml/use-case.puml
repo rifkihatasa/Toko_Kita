@@ -1,0 +1,185 @@
+@startuml
+title Use Case Diagram - Platform E-Commerce TokoKita
+
+left to right direction
+
+' --- Styling & Skinparams ---
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam shadowing false
+skinparam roundcorner 5
+
+skinparam actor {
+    BackgroundColor #EBF4FA
+    BorderColor #2B60DE
+    FontName "Segoe UI"
+    FontSize 12
+}
+
+skinparam usecase {
+    BackgroundColor #FFFFFF
+    BorderColor #4C787E
+    FontName "Segoe UI"
+    FontSize 11
+    ArrowColor #2B60DE
+}
+
+' --- Actors ---
+actor "Pembeli\n(Buyer)" as Buyer
+actor "Penjual (UMKM)\n(Seller)" as Seller
+actor "Administrator\n(Admin)" as Admin
+
+actor "RajaOngkir API" as RajaOngkir << Service >>
+actor "Midtrans Payment Gateway" as Midtrans << Service >>
+
+' --- System Boundary ---
+rectangle "Sistem E-Commerce TokoKita" {
+    
+    ' --- UC: Autentikasi & Akun ---
+    package "Autentikasi & Akun" {
+        usecase "Registrasi Akun Pembeli" as UC_RegisterBuyer
+        usecase "Registrasi Toko (Seller)" as UC_RegisterSeller
+        usecase "Login Sistem" as UC_Login
+        usecase "Mengelola Profil Pengguna" as UC_Profile
+        usecase "Mengatur Profil & Alamat Toko" as UC_ShopProfile
+    }
+
+    ' --- UC: Katalog & Pencarian ---
+    package "Katalog & Penjelajahan" {
+        usecase "Mencari & Memfilter Produk" as UC_BrowseProducts
+        usecase "Melihat Detail Produk" as UC_ViewProductDetail
+    }
+
+    ' --- UC: Keranjang & Checkout ---
+    package "Transaksi & Pengiriman" {
+        usecase "Mengelola Keranjang Belanja" as UC_ManageCart
+        usecase "Melakukan Checkout Pesanan" as UC_Checkout
+        usecase "Menghitung Ongkos Kirim" as UC_CalcShipping
+        usecase "Memilih Metode Pembayaran" as UC_SelectPayment
+        usecase "Menyelesaikan Pembayaran" as UC_Payment
+        usecase "Membayar via Midtrans (Snap)" as UC_PayMidtrans
+        usecase "Transfer Manual & Unggah Bukti" as UC_PayManual
+        usecase "Memproses Webhook Status Pembayaran" as UC_Webhook
+    }
+
+    ' --- UC: Manajemen Operasional Toko ---
+    package "Operasional & Inventori Toko" {
+        usecase "Mengelola Katalog Produk" as UC_ManageProducts
+        usecase "Mengelola Kategori Produk Toko" as UC_ManageStoreCategories
+        usecase "Mencatat Mutasi Stok (E-Inventory)" as UC_ManageStockMutations
+        usecase "Menerima Alert Stok Kritis" as UC_StockAlert
+        usecase "Memproses Pesanan Pembeli" as UC_ProcessOrder
+        usecase "Menginput Resi Pengiriman" as UC_InputResi
+        usecase "Membatalkan Pesanan" as UC_CancelOrder
+        usecase "Melacak Status Pengiriman" as UC_TrackShipping
+        usecase "Konfirmasi Pesanan Selesai" as UC_ConfirmCompleted
+    }
+
+    ' --- UC: Modul Pelaporan & Analitik (10 Jenis Laporan) ---
+    package "Modul Pelaporan & Analitik" {
+        ' Format A: Dashboard UI
+        usecase "R1: Melihat Dasbor KPI Ringkasan Operasional" as UC_R1
+        usecase "R2: Melihat Dasbor Produk Terpopuler & Kritis" as UC_R2
+        
+        ' Format B: Grafik Visual
+        usecase "R3: Melihat Grafik Tren Penjualan Bulanan" as UC_R3
+        usecase "R4: Melihat Grafik Distribusi Kategori Terlaris" as UC_R4
+        usecase "R5: Melihat Grafik Perbandingan Status Transaksi" as UC_R5
+        
+        ' Format C: Excel Spreadsheet Export
+        usecase "R6: Ekspor Excel Detail Transaksi & Penjualan" as UC_R6
+        usecase "R7: Ekspor Excel Inventori & Valuasi Stok" as UC_R7
+        usecase "R8: Ekspor Excel Pelanggan Teraktif" as UC_R8
+        
+        ' Format D: Cetak PDF
+        usecase "R9: Cetak PDF Laporan Laba Kotor Bulanan" as UC_R9
+        usecase "R10: Cetak PDF Faktur Penjualan (Invoice)" as UC_R10
+    }
+
+    ' --- UC: Administrasi Platform ---
+    package "Administrasi Platform" {
+        usecase "Mengelola Data Pengguna (User)" as UC_ManageUsers
+        usecase "Verifikasi Pendaftaran Toko Baru" as UC_VerifyShop
+        usecase "Mengelola Master Data Kategori/Wilayah" as UC_ManageMasterData
+        usecase "Memantau Transaksi Platform" as UC_MonitorTransactions
+        usecase "Mengakses Dasbor Laporan Global Platform" as UC_ViewGlobalDashboard
+    }
+}
+
+' --- Connections / Associations ---
+
+' --- Pembeli (Buyer) Interactions ---
+Buyer --> UC_RegisterBuyer
+Buyer --> UC_Login
+Buyer --> UC_Profile
+Buyer --> UC_BrowseProducts
+Buyer --> UC_ViewProductDetail
+Buyer --> UC_ManageCart
+Buyer --> UC_Checkout
+Buyer --> UC_Payment
+Buyer --> UC_TrackShipping
+Buyer --> UC_ConfirmCompleted
+Buyer --> UC_R10_PDFInvoice : (Mengunduh Struk Belanja)
+
+' --- Penjual (Seller) Interactions ---
+Seller --> UC_RegisterSeller
+Seller --> UC_Login
+Seller --> UC_Profile
+Seller --> UC_ShopProfile
+Seller --> UC_ManageProducts
+Seller --> UC_ManageStoreCategories
+Seller --> UC_ManageStockMutations
+Seller --> UC_ProcessOrder
+Seller --> UC_TrackShipping
+
+' Penjual mengakses 10 Laporan
+Seller --> UC_R1
+Seller --> UC_R2
+Seller --> UC_R3
+Seller --> UC_R4
+Seller --> UC_R5
+Seller --> UC_R6
+Seller --> UC_R7
+Seller --> UC_R8
+Seller --> UC_R9
+Seller --> UC_R10 : (Cetak Faktur Kirim)
+
+' --- Administrator Interactions ---
+Admin --> UC_Login
+Admin --> UC_ManageUsers
+Admin --> UC_VerifyShop
+Admin --> UC_ManageMasterData
+Admin --> UC_MonitorTransactions
+Admin --> UC_ViewGlobalDashboard
+
+' --- Relations: Includes & Extends ---
+
+' Register Seller extends Register Buyer (Pembeli bisa upgrade/daftar jadi penjual)
+UC_RegisterSeller ..> UC_RegisterBuyer : <<extend>>
+
+' Checkout Includes
+UC_Checkout ..> UC_CalcShipping : <<include>>
+UC_Checkout ..> UC_SelectPayment : <<include>>
+
+' API Integrations
+UC_CalcShipping --> RajaOngkir
+UC_TrackShipping --> RajaOngkir
+UC_PayMidtrans --> Midtrans
+UC_Webhook --> Midtrans
+
+
+' Payment Extends
+UC_PayMidtrans ..> UC_Payment : <<extend>>
+UC_PayManual ..> UC_Payment : <<extend>>
+
+' Stock Alerts Extends
+UC_StockAlert ..> UC_ManageStockMutations : <<extend>> : (Pemicu: Stok < Batas Min)
+
+' Order processing Extends
+UC_InputResi ..> UC_ProcessOrder : <<extend>>
+UC_CancelOrder ..> UC_ProcessOrder : <<extend>>
+
+' Webhook system handles automatic update
+UC_Webhook ..> UC_ProcessOrder : <<include>> : (Update Status Otomatis)
+
+@enduml

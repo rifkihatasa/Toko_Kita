@@ -1,0 +1,50 @@
+@startuml
+title Sequence Diagram - Memantau Transaksi Platform
+
+actor "Administrator (Admin)" as Admin
+boundary "Browser / View" as Browser
+control "AdminTransactionController" as Controller
+entity "Order Model" as Model
+database "MySQL Database" as DB
+
+Admin -> Browser: Membuka Daftar Transaksi & Memilih Filter (Toko, Tanggal, Status)
+Admin -> Browser: Klik "Cari/Filter"
+activate Browser
+
+Browser -> Controller: GET /admin/transactions?store_id=id&date=val&status=val
+activate Controller
+
+Controller -> Model: Query Daftar Transaksi Global dengan filter
+activate Model
+Model -> DB: SELECT orders.*, stores.name FROM orders JOIN stores ON orders.store_id = stores.id WHERE ...
+activate DB
+DB --> Model: List Record Transaksi
+deactivate DB
+Model --> Controller: Collections Transaksi
+deactivate Model
+
+Controller --> Browser: Render View "admin.transactions.index" dengan data
+deactivate Controller
+Browser --> Admin: Menampilkan Ringkasan Transaksi Platform
+
+opt Ingin melihat rincian detail transaksi
+    Admin -> Browser: Klik nomor invoice / ID transaksi
+    Browser -> Controller: GET /admin/transactions/{id}
+    activate Controller
+    
+    Controller -> Model: Query Detail Transaksi, detail item, & log pembayaran
+    activate Model
+    Model -> DB: SELECT * FROM orders JOIN order_items ... WHERE orders.id = :id
+    activate DB
+    DB --> Model: Record Detail Transaksi
+    deactivate DB
+    Model --> Controller: Order instance with relation items
+    deactivate Model
+    
+    Controller --> Browser: Render View "admin.transactions.show"
+    deactivate Controller
+    Browser --> Admin: Menampilkan Halaman Detail Transaksi Lengkap
+    deactivate Browser
+end
+
+@enduml

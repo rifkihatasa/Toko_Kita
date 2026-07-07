@@ -1,0 +1,29 @@
+@startuml
+title Activity Diagram - Mengelola Profil Pengguna
+
+|Pengguna (User)|
+start
+:Mengakses halaman Pengaturan Profil;
+:Mengubah data profil (Nama, Telepon, Alamat Pengiriman, Foto Profil);
+:Mengklik tombol "Simpan Perubahan";
+
+|Sistem TokoKita|
+:Memvalidasi kelengkapan data;
+if (Validasi Berhasil?) then (Ya)
+    if (Ada Foto Baru?) then (Ya)
+        :Mengunggah foto baru ke storage;
+        :Menghapus foto lama;
+    endif
+    :Memperbarui data pengguna di database;
+    :Mengirimkan notifikasi sukses;
+    |Pengguna (User)|
+    :Melihat notifikasi berhasil dan profil terupdate;
+    stop
+else (Tidak)
+    |Sistem TokoKita|
+    :Mengembalikan pesan error validasi;
+    |Pengguna (User)|
+    :Memperbaiki input;
+    detach
+endif
+@enduml

@@ -1,0 +1,93 @@
+@startuml
+title Sequence Diagram - Memproses Pesanan Pembeli
+
+actor "Penjual (Seller)" as Seller
+boundary "Browser / View" as Browser
+control "OrderController" as Controller
+entity "Order Model" as OrderModel
+entity "Product Model" as ProductModel
+entity "StockMutation Model" as MutationModel
+database "MySQL Database" as DB
+
+Seller -> Browser: Memilih pesanan dan klik "Proses" / "Kirim" / "Batalkan"
+activate Browser
+
+alt Aksi = Proses Pesanan
+    Browser -> Controller: PUT /seller/orders/{id}/process
+    activate Controller
+    Controller -> OrderModel: Ubah status pesanan menjadi "Diproses"
+    activate OrderModel
+    OrderModel -> DB: UPDATE orders SET status = "diproses" WHERE id = :id
+    activate DB
+    DB --> OrderModel: Success
+    deactivate DB
+    OrderModel --> Controller: Success
+    deactivate OrderModel
+    Controller --> Browser: Redirect back with success message
+    Browser --> Seller: Menampilkan Status Pesanan "Diproses"
+
+else Aksi = Kirim Pesanan (Input Resi)
+    Seller -> Browser: Input Nomor Resi Pengiriman
+    Seller -> Browser: Klik "Kirim Barang"
+    Browser -> Controller: PUT /seller/orders/{id}/ship (resi)
+    activate Controller
+    Controller -> Controller: Validasi Resi (tidak boleh kosong)
+    alt Validasi Gagal
+        Controller --> Browser: Redirect back with validation error
+        Browser --> Seller: Menampilkan Pesan Error Validasi
+    else Validasi Sukses
+        Controller -> OrderModel: Simpan Resi & Ubah status pesanan menjadi "Dikirim"
+        activate OrderModel
+        OrderModel -> DB: UPDATE orders SET status = "dikirim", waybill = :resi WHERE id = :id
+        activate DB
+        DB --> OrderModel: Success
+        deactivate DB
+        OrderModel --> Controller: Success
+        deactivate OrderModel
+        Controller --> Browser: Redirect back with success message
+        Browser --> Seller: Menampilkan Status Pesanan "Dikirim"
+    end
+
+else Aksi = Batalkan Pesanan
+    Seller -> Browser: Input Alasan Batal & Konfirmasi
+    Browser -> Controller: PUT /seller/orders/{id}/cancel (alasan)
+    activate Controller
+    
+    group Database Transaction [DB::transaction()]
+        Controller -> OrderModel: Ubah status pesanan menjadi "Dibatalkan"
+        activate OrderModel
+        OrderModel -> DB: UPDATE orders SET status = "dibatalkan", notes = :alasan WHERE id = :id
+        activate DB
+        DB --> OrderModel: Success
+        deactivate DB
+        OrderModel --> Controller: Success
+        deactivate OrderModel
+        
+        ' Restock barang
+        loop Setiap Item di Pesanan
+            Controller -> ProductModel: Kembalikan Stok
+            activate ProductModel
+            ProductModel -> DB: UPDATE products SET stock = stock + :qty WHERE id = :product_id
+            activate DB
+            DB --> ProductModel: Success
+            deactivate DB
+            ProductModel --> Controller: Success
+            deactivate ProductModel
+            
+            Controller -> MutationModel: Catat Mutasi Masuk
+            activate MutationModel
+            MutationModel -> DB: INSERT INTO stock_mutations (type="stok_masuk", notes="Pembatalan Penjual")
+            activate DB
+            DB --> MutationModel: Success
+            deactivate DB
+            MutationModel --> Controller: Success
+            deactivate MutationModel
+        end
+    end
+    Controller --> Browser: Redirect back with cancellation alert
+    deactivate Controller
+    Browser --> Seller: Menampilkan Status Pesanan "Dibatalkan"
+    deactivate Browser
+end
+
+@enduml

@@ -1,0 +1,64 @@
+@startuml
+title Sequence Diagram - Verifikasi Pendaftaran Toko Baru
+
+actor "Administrator (Admin)" as Admin
+boundary "Browser / View" as Browser
+control "AdminStoreVerificationController" as Controller
+entity "Store Model" as StoreModel
+entity "User Model" as UserModel
+database "MySQL Database" as DB
+
+Admin -> Browser: Meninjau Pengajuan Toko, Klik "Setujui" / "Tolak"
+activate Browser
+
+alt Keputusan = Setujui
+    Browser -> Controller: PUT /admin/stores/{id}/approve
+    activate Controller
+    
+    group Database Transaction [DB::transaction()]
+        Controller -> StoreModel: Set Toko menjadi Active
+        activate StoreModel
+        StoreModel -> DB: UPDATE stores SET status = "active" WHERE id = :id
+        activate DB
+        DB --> StoreModel: Success
+        deactivate DB
+        StoreModel --> Controller: Success
+        deactivate StoreModel
+        
+        Controller -> UserModel: Aktifkan Akun Seller Terkait
+        activate UserModel
+        UserModel -> DB: UPDATE users SET is_active = 1 WHERE id = (SELECT user_id FROM stores WHERE id = :id)
+        activate DB
+        DB --> UserModel: Success
+        deactivate DB
+        UserModel --> Controller: Success
+        deactivate UserModel
+    end
+    
+    Controller -> Controller: Kirim Email Notifikasi Persetujuan Toko
+    Controller --> Browser: Redirect with success message
+    Browser --> Admin: Menampilkan Notifikasi "Toko Aktif" & Daftar Terupdate
+
+else Keputusan = Tolak
+    Admin -> Browser: Input Alasan Penolakan
+    Admin -> Browser: Klik "Kirim Penolakan"
+    Browser -> Controller: PUT /admin/stores/{id}/reject (alasan)
+    activate Controller
+    
+    Controller -> StoreModel: Set Toko menjadi Rejected
+    activate StoreModel
+    StoreModel -> DB: UPDATE stores SET status = "rejected", notes = :alasan WHERE id = :id
+    activate DB
+    DB --> StoreModel: Success
+    deactivate DB
+    StoreModel --> Controller: Success
+    deactivate StoreModel
+    
+    Controller -> Controller: Kirim Email Notifikasi Penolakan beserta Alasan
+    Controller --> Browser: Redirect with rejection message
+    deactivate Controller
+    Browser --> Admin: Menampilkan Notifikasi "Pendaftaran Toko Ditolak"
+    deactivate Browser
+end
+
+@enduml

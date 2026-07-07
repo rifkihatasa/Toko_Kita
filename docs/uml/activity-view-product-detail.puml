@@ -1,0 +1,25 @@
+@startuml
+title Activity Diagram - Melihat Detail Produk
+
+|Pembeli (Buyer)|
+start
+:Memilih salah satu produk dari daftar;
+:Membuka halaman detail produk;
+
+|Sistem TokoKita|
+:Mengambil slug/ID produk dari request;
+:Melakukan query ke database untuk data produk, stok, kategori, dan detail toko;
+if (Produk Aktif/Ada?) then (Ya)
+    :Mengambil data produk sejenis/terkait (relasi kategori);
+    :Merender halaman detail produk (gambar, harga, deskripsi lengkap, sisa stok, nama toko);
+    |Pembeli (Buyer)|
+    :Melihat detail informasi produk dan kesediaan stok;
+    stop
+else (Tidak)
+    |Sistem TokoKita|
+    :Mengarahkan ke halaman error 404 (Halaman Tidak Ditemukan);
+    |Pembeli (Buyer)|
+    :Menerima tampilan error;
+    stop
+endif
+@enduml

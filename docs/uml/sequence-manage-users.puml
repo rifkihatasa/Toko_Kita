@@ -1,0 +1,37 @@
+@startuml
+title Sequence Diagram - Mengelola Data Pengguna (User)
+
+actor "Administrator (Admin)" as Admin
+boundary "Browser / View" as Browser
+control "AdminUserController" as Controller
+entity "User Model" as Model
+database "MySQL Database" as DB
+
+Admin -> Browser: Memilih Pengguna & memilih status Baru (Aktif / Suspend)
+activate Browser
+
+Browser -> Controller: PUT /admin/users/{id}/status (status)
+activate Controller
+
+Controller -> Controller: Validasi parameter status
+
+Controller -> Model: Perbarui Status Keaktifan Pengguna
+activate Model
+Model -> DB: UPDATE users SET is_active = :status WHERE id = :id
+activate DB
+DB --> Model: Success
+deactivate DB
+Model --> Controller: Success
+deactivate Model
+
+opt status == "diblokir"
+    Controller -> Controller: Paksa logout user & bersihkan session (invalidate session cache)
+end
+
+Controller --> Browser: Redirect back with success message
+deactivate Controller
+
+Browser --> Admin: Menampilkan Daftar Pengguna dengan Status Baru
+deactivate Browser
+
+@enduml

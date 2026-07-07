@@ -1,0 +1,80 @@
+@startuml
+title Sequence Diagram - Memproses Webhook Status Pembayaran
+
+actor "Midtrans API" as MidtransAPI << External >>
+control "PaymentWebhookController" as Controller
+control "MidtransService" as MService
+entity "Order Model" as OrderModel
+entity "Product Model" as ProductModel
+entity "StockMutation Model" as MutationModel
+database "MySQL Database" as DB
+
+MidtransAPI -> Controller: POST /api/payment/webhook (Notification Payload JSON)
+activate Controller
+
+Controller -> MService: verifyNotification(payload)
+activate MService
+MService -> MService: Hitung SHA512 Signature (order_id, status_code, gross_amount, Server Key)
+MService --> Controller: Is Signature Valid? (True/False)
+deactivate MService
+
+alt Signature Tidak Valid
+    Controller --> MidtransAPI: HTTP 403 Forbidden Response
+else Signature Valid
+    group Database Transaction [DB::transaction()]
+        Controller -> OrderModel: Cari Pesanan berdasarkan order_id
+        activate OrderModel
+        OrderModel -> DB: SELECT * FROM orders WHERE id = :order_id
+        activate DB
+        DB --> OrderModel: Order instance
+        deactivate DB
+        OrderModel --> Controller: Order instance
+        deactivate OrderModel
+        
+        alt status = settlement / capture
+            Controller -> OrderModel: Set status = "Paid/Lunas" & order_status = "diproses"
+            activate OrderModel
+            OrderModel -> DB: UPDATE orders SET payment_status="paid", status="diproses"
+            activate DB
+            DB --> OrderModel: Success
+            deactivate DB
+            OrderModel --> Controller: Success
+            deactivate OrderModel
+            
+        elseif status = expire / cancel / deny
+            Controller -> OrderModel: Set status = "Failed/Cancelled" & order_status = "dibatalkan"
+            activate OrderModel
+            OrderModel -> DB: UPDATE orders SET payment_status="failed", status="dibatalkan"
+            activate DB
+            DB --> OrderModel: Success
+            deactivate DB
+            OrderModel --> Controller: Success
+            deactivate OrderModel
+            
+            ' Mengembalikan stok produk
+            loop Setiap Item di Pesanan
+                Controller -> ProductModel: Kembalikan Stok (Restock)
+                activate ProductModel
+                ProductModel -> DB: UPDATE products SET stock = stock + :qty WHERE id = :id
+                activate DB
+                DB --> ProductModel: Success
+                deactivate DB
+                ProductModel --> Controller: Success
+                deactivate ProductModel
+                
+                Controller -> MutationModel: Catat Mutasi Pengembalian Stok
+                activate MutationModel
+                MutationModel -> DB: INSERT INTO stock_mutations (type="stok_masuk", quantity, notes="Pembatalan Order")
+                activate DB
+                DB --> MutationModel: Success
+                deactivate DB
+                MutationModel --> Controller: Success
+                deactivate MutationModel
+            end
+        end
+    end
+    Controller --> MidtransAPI: HTTP 200 OK Response
+    deactivate Controller
+end
+
+@enduml

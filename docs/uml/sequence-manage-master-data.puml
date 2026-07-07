@@ -1,0 +1,66 @@
+@startuml
+title Sequence Diagram - Mengelola Master Data Kategori/Wilayah
+
+actor "Administrator (Admin)" as Admin
+boundary "Browser / View" as Browser
+control "MasterDataController" as Controller
+entity "Category Model" as CategoryModel
+entity "Region Model" as RegionModel
+database "MySQL Database" as DB
+
+Admin -> Browser: Klik "Tambah" / "Edit" / "Hapus" pada Master Data
+activate Browser
+
+alt Aksi = Tambah / Edit Kategori Global
+    Admin -> Browser: Input Data Kategori Utama (Nama, Deskripsi)
+    Admin -> Browser: Klik "Simpan"
+    Browser -> Controller: POST /admin/master/categories/store
+    activate Controller
+    Controller -> Controller: Validasi Kategori
+    Controller -> CategoryModel: Simpan data
+    activate CategoryModel
+    CategoryModel -> DB: INSERT INTO categories / UPDATE
+    activate DB
+    DB --> CategoryModel: Success
+    deactivate DB
+    CategoryModel --> Controller: Success
+    deactivate CategoryModel
+    Controller --> Browser: Redirect with success status
+    Browser --> Admin: Menampilkan Master Data Terupdate
+
+else Aksi = Hapus Kategori Global
+    Admin -> Browser: Klik "Hapus" & Konfirmasi
+    Browser -> Controller: DELETE /admin/master/categories/{id}
+    activate Controller
+    
+    ' Validasi keterikatan kategori pada produk aktif di database
+    Controller -> CategoryModel: Cek keterikatan produk pada kategori
+    activate CategoryModel
+    CategoryModel -> DB: SELECT COUNT(*) FROM products WHERE category_id = :id
+    activate DB
+    DB --> CategoryModel: Count products (int)
+    deactivate DB
+    CategoryModel --> Controller: Count products (int)
+    deactivate CategoryModel
+
+    
+    alt Count > 0 (Data terikat)
+        Controller --> Browser: Redirect back with error "Kategori sedang digunakan oleh produk"
+        Browser --> Admin: Menampilkan Pesan Gagal Hapus
+    else Count == 0
+        Controller -> CategoryModel: Hapus Kategori Global
+        activate CategoryModel
+        CategoryModel -> DB: DELETE FROM categories WHERE id = :id
+        activate DB
+        DB --> CategoryModel: Success
+        deactivate DB
+        CategoryModel --> Controller: Success
+        deactivate CategoryModel
+        Controller --> Browser: Redirect back with success message
+        deactivate Controller
+        Browser --> Admin: Menampilkan Master Data Terupdate
+        deactivate Browser
+    end
+end
+
+@enduml

@@ -1,0 +1,37 @@
+@startuml
+title Activity Diagram - Login Sistem
+
+|Pengguna (User)|
+start
+:Mengakses halaman Login;
+:Memasukkan Email dan Password;
+:Mengklik tombol "Masuk";
+
+|Sistem TokoKita|
+:Memvalidasi format input;
+:Mencari data email di database dan memverifikasi hash password;
+if (Kredensial Cocok?) then (Ya)
+    :Membuat session login pengguna;
+    :Mendapatkan peran pengguna (Role);
+    if (Peran = Admin?) then (Ya)
+        :Mengarahkan ke Halaman Dashboard Admin;
+    elseif (Peran = Seller?) then (Ya)
+        if (Status Toko = Active?) then (Ya)
+            :Mengarahkan ke Dashboard Seller;
+        else (Tidak)
+            :Mengarahkan ke Halaman Keterangan Penangguhan/Verifikasi;
+        endif
+    else (Buyer)
+        :Mengarahkan ke Halaman Beranda / Katalog Utama;
+    endif
+    |Pengguna (User)|
+    :Melihat halaman utama yang sesuai;
+    stop
+else (Tidak)
+    |Sistem TokoKita|
+    :Mengembalikan pesan error kredensial;
+    |Pengguna (User)|
+    :Melihat pesan error dan mengulangi login;
+    detach
+endif
+@enduml

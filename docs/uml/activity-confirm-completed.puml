@@ -1,0 +1,22 @@
+@startuml
+title Activity Diagram - Konfirmasi Pesanan Selesai
+
+|Pembeli (Buyer)|
+start
+:Membuka detail transaksi pesanan yang telah berstatus "Dikirim";
+:Mengklik tombol "Konfirmasi Terima Barang";
+:Mengonfirmasi tindakan;
+
+|Sistem TokoKita|
+:Mengambil ID pesanan dari request;
+:Memulai database transaction;
+:Mengubah status pesanan menjadi "Selesai";
+:Menghitung dana transaksi (total belanja dikurangi ongkir) untuk dicatat sebagai pendapatan toko;
+:Memperbarui saldo/pendapatan Penjual;
+:Commit database transaction;
+:Mengirimkan notifikasi ke Penjual bahwa pesanan telah diselesaikan oleh pembeli;
+:Mengarahkan pembeli kembali ke halaman riwayat pesanan;
+|Pembeli (Buyer)|
+:Melihat status pesanan berubah menjadi "Selesai";
+stop
+@enduml

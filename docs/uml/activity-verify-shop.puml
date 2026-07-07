@@ -1,0 +1,29 @@
+@startuml
+title Activity Diagram - Verifikasi Pendaftaran Toko Baru
+
+|Administrator (Admin)|
+start
+:Membuka menu Verifikasi Toko;
+:Melihat daftar pengajuan toko baru dengan status "Pending";
+:Memilih salah satu pengajuan untuk ditinjau;
+:Memeriksa dokumen, alamat toko, dan profil usaha;
+:Memilih Keputusan (Setujui / Tolak);
+
+if (Keputusan?) then (Setujui)
+    |Sistem TokoKita|
+    :Mengubah status verifikasi toko menjadi "Active" di database;
+    :Mengaktifkan akun Seller terkait;
+    :Mengirimkan email notifikasi persetujuan ke Seller;
+    :Menampilkan notifikasi "Toko Berhasil Diverifikasi";
+    stop
+else (Tolak)
+    |Administrator (Admin)|
+    :Memasukkan alasan penolakan pendaftaran;
+    :Mengklik "Kirim Penolakan";
+    |Sistem TokoKita|
+    :Mengubah status verifikasi toko menjadi "Rejected" di database;
+    :Mengirimkan email notifikasi penolakan beserta alasannya ke Seller;
+    :Menampilkan notifikasi "Pendaftaran Toko Ditolak";
+    stop
+endif
+@enduml

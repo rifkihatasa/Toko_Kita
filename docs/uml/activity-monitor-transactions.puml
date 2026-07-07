@@ -1,0 +1,29 @@
+@startuml
+title Activity Diagram - Memantau Transaksi Platform
+
+|Administrator (Admin)|
+start
+:Membuka Halaman Daftar Transaksi Platform;
+:Memilih filter pencarian (Rentang Tanggal, Nama Toko, Status Transaksi);
+:Mengklik tombol "Cari/Filter";
+
+|Sistem TokoKita|
+:Mengambil parameter filter pencarian;
+:Melakukan query ke tabel `orders` yang direlasikan ke tabel `stores` dan `users`;
+:Mendapatkan ringkasan seluruh transaksi yang sesuai;
+:Menampilkan daftar transaksi beserta detail status pembayaran (Midtrans/Manual) dan status pengiriman;
+
+|Administrator (Admin)|
+:Melihat daftar transaksi;
+if (Ingin melihat detail transaksi tertentu?) then (Ya)
+    :Mengklik nomor invoice transaksi;
+    |Sistem TokoKita|
+    :Mengambil detail item pembelian, biaya ongkir, dan log status transaksi;
+    :Menampilkan halaman rincian detail pesanan;
+    |Administrator (Admin)|
+    :Membaca detail transaksi secara menyeluruh;
+    stop
+else (Tidak)
+    stop
+endif
+@enduml

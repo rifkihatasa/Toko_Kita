@@ -1,0 +1,47 @@
+@startuml
+title Activity Diagram - Memproses Pesanan Pembeli
+
+|Penjual (Seller)|
+start
+:Membuka halaman Pesanan Masuk;
+:Memilih pesanan dengan status "Lunas/Diproses";
+:Memilih aksi yang ingin dilakukan (Proses Pesanan / Kirim Pesanan / Batalkan Pesanan);
+
+if (Aksi?) then (Proses Pesanan)
+    |Sistem TokoKita|
+    :Mengubah status pesanan menjadi "Diproses";
+    :Mengirimkan notifikasi ke Pembeli;
+    |Penjual (Seller)|
+    :Mempersiapkan barang dan packing;
+    stop
+elseif (Kirim Pesanan (Input Resi)) then
+    |Penjual (Seller)|
+    :Menginputkan nomor resi resmi dari kurir;
+    :Mengklik tombol "Kirim Barang";
+    |Sistem TokoKita|
+    :Memvalidasi nomor resi tidak boleh kosong;
+    if (Validasi Sukses?) then (Ya)
+        :Menyimpan nomor resi ke database pesanan;
+        :Mengubah status pesanan menjadi "Dikirim";
+        :Mengirimkan notifikasi nomor resi ke Pembeli;
+        stop
+    else (Tidak)
+        :Menampilkan kembali form dengan pesan error;
+        |Penjual (Seller)|
+        :Memperbaiki nomor resi;
+        detach
+    endif
+else (Batalkan Pesanan)
+    |Penjual (Seller)|
+    :Memasukkan alasan pembatalan;
+    :Konfirmasi pembatalan;
+    |Sistem TokoKita|
+    :Memulai database transaction;
+    :Mengubah status pesanan menjadi "Dibatalkan";
+    :Mengembalikan stok produk (restock mutasi masuk);
+    :Mencatat mutasi pengembalian stok di database;
+    :Commit database transaction;
+    :Mengirimkan notifikasi pembatalan ke Pembeli;
+    stop
+endif
+@enduml

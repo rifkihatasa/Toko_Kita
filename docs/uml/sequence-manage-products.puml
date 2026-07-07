@@ -1,0 +1,89 @@
+@startuml
+title Sequence Diagram - Mengelola Katalog Produk
+
+actor "Penjual (Seller)" as Seller
+boundary "Browser / View" as Browser
+control "ProductManagementController" as Controller
+entity "Product Model" as Model
+entity "StockMutation Model" as MutationModel
+database "MySQL Database" as DB
+
+Seller -> Browser: Klik "Tambah Produk" / "Edit" / "Hapus"
+activate Browser
+
+alt Aksi = Tambah / Edit
+    Seller -> Browser: Input Data Produk (Nama, SKU, Harga Beli, Harga Jual, Stok Awal)
+    Seller -> Browser: Klik "Simpan Produk"
+    
+    Browser -> Controller: POST /seller/products/store (data)
+    activate Controller
+    Controller -> Controller: Validasi Data Input (SKU unik, harga >= 0)
+    alt Validasi Gagal
+        Controller --> Browser: Redirect back with errors
+        Browser --> Seller: Menampilkan Error Validasi
+    else Validasi Sukses
+        opt Ada Upload File Foto Baru
+            Controller -> Controller: Upload & simpan file ke public/storage/products
+        end
+        Controller -> Model: Simpan/Perbarui Data Produk
+        activate Model
+        Model -> DB: INSERT INTO/UPDATE products SET ...
+        activate DB
+        DB --> Model: Product ID / Success
+        deactivate DB
+        Model --> Controller: Product instance
+        deactivate Model
+        
+        opt Ini Produk Baru (Tambah)
+            Controller -> MutationModel: Catat Stok Awal di Kartu Stok
+            activate MutationModel
+            MutationModel -> DB: INSERT INTO stock_mutations (product_id, type="stok_masuk", quantity)
+            activate DB
+            DB --> MutationModel: Success
+            deactivate DB
+            MutationModel --> Controller: Success
+            deactivate MutationModel
+        end
+        
+        Controller --> Browser: Redirect to /seller/products with success alert
+        deactivate Controller
+        Browser --> Seller: Tampilkan Daftar Produk & Notifikasi Sukses
+    end
+
+else Aksi = Hapus
+    Seller -> Browser: Klik "Hapus Produk" & Konfirmasi
+    Browser -> Controller: DELETE /seller/products/{id}
+    activate Controller
+    
+    ' Validasi apakah produk sedang dalam pesanan aktif
+    Controller -> Model: Cek pesanan aktif untuk produk ini
+    activate Model
+    Model -> DB: SELECT COUNT(*) FROM order_items JOIN orders ON order_items.order_id = orders.id WHERE product_id = :id AND status IN ("pending", "diproses", "dikirim")
+    activate DB
+    DB --> Model: Count active transactions (int)
+    deactivate DB
+    Model --> Controller: Count active transactions (int)
+    deactivate Model
+
+    
+    alt Count > 0 (Produk ada transaksi aktif)
+        Controller --> Browser: Redirect back with error "Produk sedang dalam transaksi"
+        Browser --> Seller: Menampilkan Pesan Kegagalan Penghapusan
+    else Count == 0
+        Controller -> Model: Hapus Produk (Soft Delete / Delete)
+        activate Model
+        Model -> DB: UPDATE products SET deleted_at = NOW() WHERE id = :id
+        activate DB
+        DB --> Model: Success
+        deactivate DB
+        Model --> Controller: Success
+        deactivate Model
+        
+        Controller --> Browser: Redirect to /seller/products with success alert
+        deactivate Controller
+        Browser --> Seller: Menampilkan Daftar Produk Terupdate
+        deactivate Browser
+    end
+end
+
+@enduml

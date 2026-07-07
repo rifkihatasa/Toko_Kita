@@ -1,0 +1,27 @@
+@startuml
+title Activity Diagram - Melacak Status Pengiriman
+
+|Pembeli / Penjual|
+start
+:Membuka detail transaksi pesanan;
+:Mengklik tombol "Lacak Pengiriman";
+
+|Sistem TokoKita|
+:Mengambil nomor resi dan kurir dari pesanan;
+if (Nomor Resi Kosong / Belum Dikirim?) then (Ya)
+    :Menampilkan pesan "Barang belum dikirim oleh penjual";
+    stop
+else (Tidak)
+    :Mengirimkan permintaan pelacakan (waybill tracking) ke API kurir (atau mock up tracking);
+    |RajaOngkir API|
+    :Memproses nomor resi dan kurir;
+    :Mengembalikan data status pelacakan dan manifest pengiriman;
+    |Sistem TokoKita|
+    :Menerima data manifest pengiriman;
+    :Memformat riwayat pengiriman berdasarkan tanggal dan waktu terbaru;
+    :Menampilkan timeline pengiriman di layar pengguna;
+    |Pembeli / Penjual|
+    :Melihat posisi barang terkini;
+    stop
+endif
+@enduml

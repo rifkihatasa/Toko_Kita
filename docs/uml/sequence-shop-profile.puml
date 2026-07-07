@@ -1,0 +1,42 @@
+@startuml
+title Sequence Diagram - Mengatur Profil & Alamat Toko
+
+actor "Penjual (Seller)" as Seller
+boundary "Browser / View" as Browser
+control "StoreProfileController" as Controller
+entity "Store Model" as Model
+database "MySQL Database" as DB
+
+Seller -> Browser: Mengisi data Toko & memilih Kota/Kabupaten asal pengiriman
+Seller -> Browser: Mengklik "Perbarui Profil Toko"
+activate Browser
+
+Browser -> Controller: PUT /seller/store/update
+activate Controller
+
+Controller -> Controller: Validasi Input (Nama Toko, Alamat, city_id)
+alt Validasi Gagal
+    Controller --> Browser: Redirect back with errors
+    Browser --> Seller: Menampilkan Error Validasi
+else Validasi Sukses
+    opt Ada Upload Logo/Banner Baru
+        Controller -> Controller: Simpan File ke Storage
+    end
+    
+    Controller -> Model: Perbarui Data Toko (termasuk city_id asal)
+    activate Model
+    Model -> DB: UPDATE stores SET name = :name, description = :desc, address = :addr, city_id = :city_id, logo = :logo WHERE user_id = :user_id
+    activate DB
+    DB --> Model: Success
+    deactivate DB
+    Model --> Controller: Success
+    deactivate Model
+    
+    Controller --> Browser: Redirect back with success message
+    deactivate Controller
+    
+    Browser --> Seller: Tampilkan Notifikasi Berhasil & Data Toko Terupdate
+    deactivate Browser
+end
+
+@enduml

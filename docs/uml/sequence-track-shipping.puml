@@ -1,0 +1,48 @@
+@startuml
+title Sequence Diagram - Melacak Status Pengiriman
+
+actor "Pengguna (Buyer/Seller)" as User
+boundary "Browser / View" as Browser
+control "WaybillController" as Controller
+control "RajaOngkirService" as ROService
+actor "RajaOngkir API" as ROAPI << External >>
+entity "Order Model" as OrderModel
+database "MySQL Database" as DB
+
+User -> Browser: Klik "Lacak Pengiriman" pada pesanan
+activate Browser
+
+Browser -> Controller: GET /orders/{id}/track
+activate Controller
+
+Controller -> OrderModel: Dapatkan data resi & kurir pesanan
+activate OrderModel
+OrderModel -> DB: SELECT waybill, courier FROM orders WHERE id = :id
+activate DB
+DB --> OrderModel: Shipping details (waybill, courier)
+deactivate DB
+OrderModel --> Controller: Shipping details
+deactivate OrderModel
+
+alt Resi Belum Diinput (NULL)
+    Controller --> Browser: Response JSON/View status pending
+    Browser --> User: Menampilkan Pesan "Resi belum diinput oleh penjual"
+else Resi Sudah Ada
+    Controller -> ROService: lacakResi(waybill, courier)
+    activate ROService
+    
+    ROService -> ROAPI: POST /waybill (waybill, courier, API Key)
+    activate ROAPI
+    ROAPI --> ROService: Response JSON (Status pengiriman, manifest per tanggal)
+    deactivate ROAPI
+    
+    ROService --> Controller: Array manifest/timeline pengiriman
+    deactivate ROService
+    
+    Controller --> Browser: Render View / JSON response data manifes
+    deactivate Controller
+    Browser --> User: Menampilkan Garis Waktu Perjalanan Paket secara Real-Time
+    deactivate Browser
+end
+
+@enduml

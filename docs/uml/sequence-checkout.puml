@@ -1,0 +1,96 @@
+@startuml
+title Sequence Diagram - Melakukan Checkout Pesanan
+
+actor "Pembeli (Buyer)" as Buyer
+boundary "Browser / View" as Browser
+control "CheckoutController" as Controller
+control "RajaOngkirService" as ROService
+actor "RajaOngkir API" as ROAPI << External >>
+entity "Product Model" as ProductModel
+entity "Order Model" as OrderModel
+entity "StockMutation Model" as MutationModel
+database "MySQL Database" as DB
+
+Buyer -> Browser: Klik "Checkout" dari Keranjang
+activate Browser
+
+Browser -> Controller: GET /checkout
+activate Controller
+
+Controller -> Controller: Dapatkan data keranjang, kota asal toko (origin), & kota pembeli (destination)
+Controller -> ROService: hitungOngkir(origin, destination, weight, couriers)
+activate ROService
+
+ROService -> ROAPI: POST /cost (API Key, payload)
+activate ROAPI
+ROAPI --> ROService: Response JSON (Kurir, Layanan, Tarif)
+deactivate ROAPI
+
+ROService --> Controller: Array data ongkir
+deactivate ROService
+
+Controller --> Browser: Tampilkan Halaman Ringkasan & Opsi Ongkir
+deactivate Controller
+deactivate Browser
+
+' Pembeli mengonfirmasi checkout
+Buyer -> Browser: Pilih Kurir & Layanan, Klik "Buat Pesanan"
+activate Browser
+
+Browser -> Controller: POST /checkout/store
+activate Controller
+
+group Database Transaction [DB::beginTransaction()]
+    Controller -> ProductModel: Ambil sisa stok dengan lockForUpdate()
+    activate ProductModel
+    ProductModel -> DB: SELECT stock FROM products WHERE id = :id FOR UPDATE
+    activate DB
+    DB --> ProductModel: Stock level
+    deactivate DB
+    ProductModel --> Controller: Stock level
+    deactivate ProductModel
+
+    
+    alt Stok Tidak Cukup
+        Controller -> Controller: DB::rollBack()
+        Controller --> Browser: Redirect back with error "Stok Habis"
+        Browser --> Buyer: Menampilkan Pesan Transaksi Gagal
+    else Stok Cukup
+        Controller -> ProductModel: Kurangi Stok Produk
+        activate ProductModel
+        ProductModel -> DB: UPDATE products SET stock = stock - :qty WHERE id = :id
+        activate DB
+        DB --> ProductModel: Success
+        deactivate DB
+        ProductModel --> Controller: Success
+        deactivate ProductModel
+        
+        Controller -> MutationModel: Catat Mutasi Stok Keluar
+        activate MutationModel
+        MutationModel -> DB: INSERT INTO stock_mutations (type="stok_keluar", quantity)
+        activate DB
+        DB --> MutationModel: Success
+        deactivate DB
+        MutationModel --> Controller: Success
+        deactivate MutationModel
+        
+        Controller -> OrderModel: Simpan data Pesanan (status="pending") & Detail Pesanan
+        activate OrderModel
+        OrderModel -> DB: INSERT INTO orders / order_items
+        activate DB
+        DB --> OrderModel: Success (Order ID)
+        deactivate DB
+        OrderModel --> Controller: Order instance
+        deactivate OrderModel
+        
+        Controller -> Controller: Kosongkan keranjang belanja (Session/DB)
+        Controller -> Controller: DB::commit()
+        Controller --> Browser: Redirect to /payment/{order_id}
+        deactivate Controller
+        
+        Browser --> Buyer: Tampilkan Halaman Pembayaran
+        deactivate Browser
+    end
+end
+
+@enduml

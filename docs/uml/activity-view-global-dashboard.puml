@@ -1,0 +1,19 @@
+@startuml
+title Activity Diagram - Mengakses Dasbor Laporan Global Platform
+
+|Administrator (Admin)|
+start
+:Mengakses Halaman Utama Dashboard Admin;
+
+|Sistem TokoKita|
+:Mengambil data statistik global platform;
+:Melakukan query aggregasi:
+  - Hitung total toko aktif (`count(stores)`)
+  - Hitung total pengguna terdaftar (`count(users)`)
+  - Hitung akumulasi omzet seluruh transaksi selesai (`sum(total_amount)`)
+  - Ambil 5 transaksi terbaru;
+:Menampilkan dasbor dengan widget ringkasan data;
+|Administrator (Admin)|
+:Membaca grafik ringkasan dan indikator kesehatan platform;
+stop
+@enduml

@@ -1,0 +1,25 @@
+@startuml
+title Activity Diagram - Mencari & Memfilter Produk
+
+|Pembeli (Buyer)|
+start
+:Membuka halaman Katalog Utama;
+:Memasukkan kata kunci pencarian ATAU memilih kategori produk;
+:Memilih filter tambahan (Rentang Harga, Urutan Terlaris/Terbaru);
+:Menekan tombol "Cari/Filter";
+
+|Sistem TokoKita|
+:Mengambil parameter pencarian dan filter dari request;
+:Membangun query pencarian SQL;
+:Melakukan query ke tabel `products` (termasuk relasi `store` dan `categories`);
+:Mendapatkan hasil pencarian;
+if (Produk Ditemukan?) then (Ya)
+    :Memformat daftar produk (Gambar, Nama, Harga, Rating/Toko);
+    :Menampilkan daftar produk di halaman katalog;
+else (Tidak)
+    :Menampilkan pesan "Produk Tidak Ditemukan";
+endif
+|Pembeli (Buyer)|
+:Melihat hasil katalog produk;
+stop
+@enduml

@@ -1,0 +1,79 @@
+@startuml
+title Activity Diagram - Modul Pelaporan & Analitik (10 Jenis Laporan)
+
+|Penjual / Pembeli|
+start
+:Mengakses Menu Laporan (Penjual) atau Halaman Detail Pesanan (Pembeli);
+:Memilih kategori laporan / dokumen yang diinginkan;
+
+if (Format Laporan yang Dipilih?) then (Format A: Dashboard UI)
+    |Sistem TokoKita|
+    :Mengambil parameter data toko penjual (`store_id`);
+    if (Pilihan Laporan?) then (R1: Ringkasan KPI)
+        :Menghitung total omzet hari ini, pesanan aktif, sisa stok, & total pembeli;
+        :Merender widget dasbor ringkasan;
+    else (R2: Produk Terpopuler & Kritis)
+        :Mengambil produk dengan penjualan terbanyak dan produk dengan sisa stok <= batas minimum;
+        :Merender tabel status produk dengan kode warna;
+    endif
+    |Penjual / Pembeli|
+    :Melihat statistik langsung di dasbor;
+    stop
+
+elseif (Format B: Grafik Analitik) then
+    |Sistem TokoKita|
+    :Mengambil data transaksi bulanan toko;
+    if (Pilihan Grafik?) then (R3: Tren Penjualan Bulanan)
+        :Mengelompokkan data penjualan berdasarkan tanggal;
+        :Mengirim data deret waktu ke Chart.js;
+        :Merender Line Chart tren penjualan;
+    elseif (R4: Distribusi Kategori) then
+        :Mengelompokkan jumlah produk terjual berdasarkan kategori;
+        :Mengirim data persentase ke Chart.js;
+        :Merender Pie/Doughnut Chart;
+    else (R5: Perbandingan Status)
+        :Menghitung jumlah transaksi per status (Paid, Shipped, Cancelled);
+        :Mengirim data ke Chart.js;
+        :Merender Bar Chart status pesanan;
+    endif
+    |Penjual / Pembeli|
+    :Melihat visualisasi grafik interaktif;
+    stop
+
+elseif (Format C: Export Excel) then
+    |Sistem TokoKita|
+    :Mengonfigurasi header kolom Excel;
+    if (Pilihan Ekspor?) then (R6: Detail Transaksi)
+        :Mengambil rincian transaksi penjualan sesuai tanggal filter;
+        :Menyusun baris data penjualan ke format Excel (`Laravel Excel`);
+    elseif (R7: Valuasi Inventori) then
+        :Mengambil data produk, sisa stok, harga beli, & harga jual;
+        :Menyusun baris inventori & menghitung valuasi aset ke format Excel;
+    else (R8: Pelanggan Teraktif)
+        :Mencari data pembeli dengan frekuensi belanja dan total belanja tertinggi;
+        :Menyusun baris loyalitas pelanggan ke format Excel;
+    endif
+    :Menghasilkan file Excel (.xlsx);
+    :Mengirimkan file sebagai download attachment ke browser;
+    |Penjual / Pembeli|
+    :Mengunduh dan membuka file Excel di perangkat;
+    stop
+
+else (Format D: Cetak PDF)
+    |Sistem TokoKita|
+    :Menyusun template HTML Blade yang rapi;
+    if (Pilihan Laporan PDF?) then (R9: Laporan Laba Kotor)
+        :Mengambil data pendapatan dikurangi modal (COGS) bulanan;
+        :Merender template laporan laba kotor toko;
+    else (R10: Struk/Invoice)
+        :Mengambil data spesifik satu transaksi;
+        :Merender template invoice dengan rincian barang, ongkir, & QR Code;
+    endif
+    :Memasukkan output HTML ke engine DomPDF;
+    :DomPDF merender HTML menjadi file PDF siap cetak;
+    :Mengirimkan stream file PDF ke browser;
+    |Penjual / Pembeli|
+    :Melihat dokumen PDF, mengunduh, atau mencetaknya langsung;
+    stop
+endif
+@enduml

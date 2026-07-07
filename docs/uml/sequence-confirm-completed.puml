@@ -1,0 +1,54 @@
+@startuml
+title Sequence Diagram - Konfirmasi Pesanan Selesai
+
+actor "Pembeli (Buyer)" as Buyer
+boundary "Browser / View" as Browser
+control "OrderController" as Controller
+entity "Order Model" as OrderModel
+entity "Store Model" as StoreModel
+database "MySQL Database" as DB
+
+Buyer -> Browser: Klik "Konfirmasi Terima Barang"
+activate Browser
+
+Browser -> Controller: PUT /orders/{id}/complete
+activate Controller
+
+group Database Transaction [DB::transaction()]
+    Controller -> OrderModel: Dapatkan Detail Transaksi & ID Toko
+    activate OrderModel
+    OrderModel -> DB: SELECT total_amount, shipping_cost, store_id FROM orders WHERE id = :id FOR UPDATE
+    activate DB
+    DB --> OrderModel: Order instance data
+    deactivate DB
+    OrderModel --> Controller: Order instance data
+    deactivate OrderModel
+    
+    Controller -> Controller: Hitung Saldo Penjual = total_amount - shipping_cost
+    
+    Controller -> OrderModel: Update Status Pesanan menjadi "Selesai"
+    activate OrderModel
+    OrderModel -> DB: UPDATE orders SET status = "selesai", completed_at = NOW() WHERE id = :id
+    activate DB
+    DB --> OrderModel: Success
+    deactivate DB
+    OrderModel --> Controller: Success
+    deactivate OrderModel
+    
+    Controller -> StoreModel: Kreditkan Pendapatan Toko
+    activate StoreModel
+    StoreModel -> DB: UPDATE stores SET balance = balance + :net_income WHERE id = :store_id
+    activate DB
+    DB --> StoreModel: Success
+    deactivate DB
+    StoreModel --> Controller: Success
+    deactivate StoreModel
+end
+
+Controller --> Browser: Redirect back with success message
+deactivate Controller
+
+Browser --> Buyer: Menampilkan Status Pesanan "Selesai"
+deactivate Browser
+
+@enduml

@@ -1,0 +1,74 @@
+@startuml
+title Sequence Diagram - Mengelola Kategori Produk Toko
+
+actor "Penjual (Seller)" as Seller
+boundary "Browser / View" as Browser
+control "StoreCategoryController" as Controller
+entity "StoreCategory Model" as Model
+database "MySQL Database" as DB
+
+Seller -> Browser: Klik "Tambah Kategori" / "Edit" / "Hapus"
+activate Browser
+
+alt Aksi = Tambah / Edit
+    Seller -> Browser: Input Nama Kategori Toko & Deskripsi
+    Seller -> Browser: Klik "Simpan"
+    
+    Browser -> Controller: POST /seller/categories/store (data)
+    activate Controller
+    Controller -> Controller: Validasi Input (Nama Kategori)
+    alt Validasi Gagal
+        Controller --> Browser: Redirect back with errors
+        Browser --> Seller: Menampilkan Error Validasi
+    else Validasi Sukses
+        Controller -> Model: Simpan Kategori Baru / Update
+        activate Model
+        Model -> DB: INSERT INTO/UPDATE store_categories SET name = :name, store_id = :store_id
+        activate DB
+        DB --> Model: Success
+        deactivate DB
+        Model --> Controller: Success
+        deactivate Model
+        
+        Controller --> Browser: Redirect with success notification
+        deactivate Controller
+        Browser --> Seller: Menampilkan Daftar Kategori Terupdate
+    end
+
+else Aksi = Hapus
+    Seller -> Browser: Klik "Hapus Kategori" & Konfirmasi
+    Browser -> Controller: DELETE /seller/categories/{id}
+    activate Controller
+    
+    ' Validasi keterikatan kategori pada produk aktif
+    Controller -> Model: Cek keterikatan produk pada kategori
+    activate Model
+    Model -> DB: SELECT COUNT(*) FROM products WHERE category_id = :id AND deleted_at IS NULL
+    activate DB
+    DB --> Model: Count products (int)
+    deactivate DB
+    Model --> Controller: Count products (int)
+    deactivate Model
+
+    
+    alt Count > 0 (Kategori sedang digunakan)
+        Controller --> Browser: Redirect back with error "Kategori masih digunakan oleh produk"
+        Browser --> Seller: Menampilkan Pesan Gagal Hapus Kategori
+    else Count == 0
+        Controller -> Model: Hapus Kategori
+        activate Model
+        Model -> DB: DELETE FROM store_categories WHERE id = :id
+        activate DB
+        DB --> Model: Success
+        deactivate DB
+        Model --> Controller: Success
+        deactivate Model
+        
+        Controller --> Browser: Redirect back with success message
+        deactivate Controller
+        Browser --> Seller: Menampilkan Daftar Kategori Terupdate
+        deactivate Browser
+    end
+end
+
+@enduml

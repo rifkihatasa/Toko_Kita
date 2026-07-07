@@ -1,0 +1,44 @@
+@startuml
+title Sequence Diagram - Melihat Detail Produk
+
+actor "Pembeli (Buyer)" as Buyer
+boundary "Browser / View" as Browser
+control "ProductController" as Controller
+entity "Product Model" as Model
+database "MySQL Database" as DB
+
+Buyer -> Browser: Memilih produk dari katalog/beranda
+activate Browser
+
+Browser -> Controller: GET /products/{slug}
+activate Controller
+
+Controller -> Model: Query detail produk beserta Toko & Kategori (Eager Loading)
+activate Model
+Model -> DB: SELECT * FROM products WHERE slug = :slug AND is_active = 1
+activate DB
+DB --> Model: Record Data / NULL
+deactivate DB
+Model --> Controller: Product instance / NULL
+deactivate Model
+
+alt Produk Tidak Ditemukan (NULL)
+    Controller --> Browser: Render HTTP 404 (Not Found)
+    Browser --> Buyer: Menampilkan Pesan "Halaman Tidak Ditemukan"
+else Produk Ditemukan
+    Controller -> Model: Ambil Produk Terkait (Rekomendasi Kategori)
+    activate Model
+    Model -> DB: SELECT * FROM products WHERE category_id = :cat_id LIMIT 4
+    activate DB
+    DB --> Model: Collections Produk Terkait
+    deactivate DB
+    Model --> Controller: Collections
+    deactivate Model
+    
+    Controller --> Browser: Render View "products.show" dengan data produk & produk terkait
+    deactivate Controller
+    Browser --> Buyer: Menampilkan Halaman Detail Produk & Sisa Stok
+    deactivate Browser
+end
+
+@enduml

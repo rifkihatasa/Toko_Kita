@@ -1,0 +1,27 @@
+@startuml
+title Activity Diagram - Registrasi Toko (Seller)
+
+|Penjual (Seller)|
+start
+:Mengakses halaman Pendaftaran Toko (UMKM);
+:Memasukkan Nama Pemilik, Email, Password, Nama Toko, Deskripsi, dan Alamat Toko;
+:Mengklik tombol "Daftar Toko";
+
+|Sistem TokoKita|
+:Memvalidasi keunikan nama toko, email, dan kelengkapan data alamat;
+if (Validasi Berhasil?) then (Ya)
+    :Melakukan hashing password (Bcrypt);
+    :Menyimpan data pengguna (Role: Seller) dan data Toko ke database;
+    :Menyetel status verifikasi toko menjadi "Pending";
+    :Mengarahkan ke halaman Informasi Menunggu Verifikasi;
+    |Penjual (Seller)|
+    :Melihat tampilan halaman tunggu persetujuan Admin;
+    stop
+else (Tidak)
+    |Sistem TokoKita|
+    :Mengembalikan pesan error validasi ke halaman pendaftaran toko;
+    |Penjual (Seller)|
+    :Melihat pesan error dan memperbaiki input;
+    detach
+endif
+@enduml

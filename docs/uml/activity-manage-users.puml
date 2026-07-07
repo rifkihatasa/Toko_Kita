@@ -1,0 +1,36 @@
+@startuml
+title Activity Diagram - Mengelola Data Pengguna (User)
+
+|Administrator (Admin)|
+start
+:Membuka menu Kelola Pengguna;
+:Memilih kategori akun (Pembeli / Penjual);
+:Melihat daftar pengguna dan mencari nama/email tertentu;
+:Memilih salah satu aksi (Edit Pengguna / Ubah Status Akun);
+
+if (Aksi?) then (Ubah Status Akun)
+    :Memilih status baru (Aktif / Ditangguhkan / Diblokir);
+    :Mengklik "Simpan Perubahan";
+    |Sistem TokoKita|
+    :Memperbarui status `is_active` pengguna di database;
+    :Menghentikan session aktif pengguna jika diblokir;
+    :Menampilkan notifikasi "Status Pengguna Berhasil Diperbarui";
+    stop
+else (Edit Pengguna)
+    |Administrator (Admin)|
+    :Mengubah informasi pengguna (Nama, Email, Peran);
+    :Mengklik "Perbarui Data";
+    |Sistem TokoKita|
+    :Memvalidasi keunikan email (jika diubah);
+    if (Validasi Sukses?) then (Ya)
+        :Menyimpan perubahan ke tabel `users`;
+        :Menampilkan notifikasi "Data Pengguna Berhasil Diperbarui";
+        stop
+    else (Tidak)
+        :Menampilkan kembali form dengan pesan error;
+        |Administrator (Admin)|
+        :Memperbaiki input;
+        detach
+    endif
+endif
+@enduml

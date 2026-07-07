@@ -1,0 +1,55 @@
+@startuml
+title Sequence Diagram - Login Sistem
+
+actor "Pengguna (User)" as User
+boundary "Browser / View" as Browser
+control "LoginController" as Controller
+entity "User Model" as UserModel
+database "MySQL Database" as DB
+
+User -> Browser: Memasukkan Email & Password
+User -> Browser: Mengklik "Masuk"
+activate Browser
+
+Browser -> Controller: POST /login
+activate Controller
+
+Controller -> Controller: Validasi Format Input
+alt Validasi Gagal
+    Controller --> Browser: Redirect back with errors
+    Browser --> User: Menampilkan Error Format Input
+else Validasi Sukses
+    Controller -> UserModel: Cari User berdasarkan Email
+    activate UserModel
+    UserModel -> DB: SELECT * FROM users WHERE email = :email
+    activate DB
+    DB --> UserModel: Record User / NULL
+    deactivate DB
+    UserModel --> Controller: User instance / NULL
+    deactivate UserModel
+    
+    alt User Tidak Ditemukan ATAU Password Tidak Cocok (Hash Check)
+        Controller --> Browser: Redirect back with Auth Error
+        Browser --> User: Menampilkan Pesan "Kredensial Tidak Cocok"
+    else Kredensial Valid
+        Controller -> Controller: Auth::login($user) (Mulai Session)
+        
+        alt Peran = Admin
+            Controller --> Browser: Redirect to /admin/dashboard
+        elseif Peran = Seller
+            alt Status Toko = Active
+                Controller --> Browser: Redirect to /seller/dashboard
+            else Status Toko != Active
+                Controller --> Browser: Redirect to /seller/verification-notice
+            end
+        else Peran = Buyer
+            Controller --> Browser: Redirect to /home
+        end
+        deactivate Controller
+        
+        Browser --> User: Menampilkan Halaman Utama Sesuai Peran
+        deactivate Browser
+    end
+end
+
+@enduml

@@ -1,0 +1,34 @@
+@startuml
+title Activity Diagram - Menyelesaikan Pembayaran
+
+|Pembeli (Buyer)|
+start
+:Membuka Halaman Pembayaran Transaksi;
+:Memilih salah satu metode pembayaran;
+if (Metode Pembayaran?) then (Midtrans Snap)
+    |Sistem TokoKita|
+    :Mengirimkan permintaan pembuatan transaksi ke Midtrans;
+    |Midtrans Payment Gateway|
+    :Memproses permintaan dan menghasilkan Token Snap;
+    :Mengirimkan Token Snap kembali ke sistem;
+    |Sistem TokoKita|
+    :Menyimpan Snap Token di database transaksi;
+    :Menampilkan popup Midtrans Snap di browser pembeli;
+    |Pembeli (Buyer)|
+    :Memilih Bank/E-Wallet dan menyelesaikan pembayaran pada layar Midtrans;
+    :Menerima konfirmasi dari Midtrans;
+    stop
+else (Transfer Manual)
+    |Pembeli (Buyer)|
+    :Melihat detail rekening bank toko;
+    :Melakukan transfer dana melalui ATM/M-Banking;
+    :Mengunggah foto bukti pembayaran dan memasukkan nama pengirim;
+    |Sistem TokoKita|
+    :Menyimpan bukti pembayaran di storage;
+    :Mengubah status transaksi menjadi "Menunggu Verifikasi";
+    :Mengirim notifikasi ke Penjual untuk verifikasi manual;
+    |Pembeli (Buyer)|
+    :Melihat status transaksi "Menunggu Verifikasi Penjual";
+    stop
+endif
+@enduml

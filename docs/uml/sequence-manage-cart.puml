@@ -1,0 +1,50 @@
+@startuml
+title Sequence Diagram - Mengelola Keranjang Belanja
+
+actor "Pembeli (Buyer)" as Buyer
+boundary "Browser / View" as Browser
+control "CartController" as Controller
+entity "Product Model" as ProductModel
+entity "Cart Model / Session" as CartModel
+database "MySQL Database" as DB
+
+Buyer -> Browser: Menambahkan Produk / Mengubah Kuantitas di Keranjang
+activate Browser
+
+Browser -> Controller: POST /cart (product_id, quantity)
+activate Controller
+
+Controller -> ProductModel: Cek Sisa Stok Produk
+activate ProductModel
+ProductModel -> DB: SELECT stock FROM products WHERE id = :product_id
+activate DB
+DB --> ProductModel: Stock level (int)
+deactivate DB
+ProductModel --> Controller: Stock level
+deactivate ProductModel
+
+alt Kuantitas yang diminta > Sisa Stok
+    Controller --> Browser: Response JSON/Redirect with Stock Alert
+    Browser --> Buyer: Menampilkan Pesan "Stok tidak mencukupi"
+else Kuantitas yang diminta <= Sisa Stok
+    Controller -> CartModel: Simpan/Perbarui Item di Keranjang (Database/Session)
+    activate CartModel
+    CartModel -> DB: INSERT INTO carts / UPDATE carts SET quantity = :qty
+    activate DB
+    DB --> CartModel: Success
+    deactivate DB
+    CartModel --> Controller: Success
+    deactivate CartModel
+    
+    Controller -> CartModel: Hitung Ulang Total Berat & Harga
+    activate CartModel
+    CartModel --> Controller: Total data
+    deactivate CartModel
+    
+    Controller --> Browser: Redirect back / JSON success response
+    deactivate Controller
+    Browser --> Buyer: Menampilkan Keranjang Belanja dengan Total Baru
+    deactivate Browser
+end
+
+@enduml

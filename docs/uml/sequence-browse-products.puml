@@ -1,0 +1,38 @@
+@startuml
+title Sequence Diagram - Mencari & Memfilter Produk
+
+actor "Pembeli (Buyer)" as Buyer
+boundary "Browser / View" as Browser
+control "ProductController" as Controller
+entity "Product Model" as Model
+database "MySQL Database" as DB
+
+Buyer -> Browser: Memasukkan keyword pencarian / memilih filter kategori
+Buyer -> Browser: Menekan tombol "Cari/Filter"
+activate Browser
+
+Browser -> Controller: GET /products?search=keyword&category=id&price_min=val...
+activate Controller
+
+Controller -> Model: Bangun Query SQL (where, join, orderBy)
+activate Model
+
+Model -> DB: SELECT * FROM products JOIN stores... WHERE name LIKE %keyword% AND...
+activate DB
+DB --> Model: List Record Produk (JSON/Collections)
+deactivate DB
+
+Model --> Controller: Collections/Pagination Object of Products
+deactivate Model
+
+Controller --> Browser: Render View "products.index" dengan data produk
+deactivate Controller
+
+alt Produk Ditemukan
+    Browser --> Buyer: Menampilkan Daftar Hasil Pencarian Produk
+else Produk Kosong
+    Browser --> Buyer: Menampilkan Pesan "Produk tidak ditemukan"
+    deactivate Browser
+end
+
+@enduml

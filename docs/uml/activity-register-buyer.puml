@@ -1,0 +1,27 @@
+@startuml
+title Activity Diagram - Registrasi Akun Pembeli
+
+|Pembeli (Buyer)|
+start
+:Mengakses halaman Pendaftaran Pembeli;
+:Memasukkan Nama, Email, Password, dan Konfirmasi Password;
+:Mengklik tombol "Daftar Sekarang";
+
+|Sistem TokoKita|
+:Melakukan validasi format email, keunikan email, dan kekuatan password;
+if (Validasi Berhasil?) then (Ya)
+    :Melakukan hashing password (Bcrypt);
+    :Menyimpan data pengguna baru ke database (Role: Buyer);
+    :Membuat session login pengguna baru;
+    :Mengarahkan ke halaman Beranda Pembeli;
+    |Pembeli (Buyer)|
+    :Menerima tampilan halaman Beranda Pembeli;
+    stop
+else (Tidak)
+    |Sistem TokoKita|
+    :Mengembalikan pesan error validasi ke halaman pendaftaran;
+    |Pembeli (Buyer)|
+    :Melihat pesan error dan memperbaiki input;
+    detach
+endif
+@enduml

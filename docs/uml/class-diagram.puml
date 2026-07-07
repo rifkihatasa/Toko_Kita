@@ -1,0 +1,330 @@
+@startuml
+title Class Diagram - Platform E-Commerce TokoKita
+
+left to right direction
+
+' --- Styling & Skinparams ---
+skinparam class {
+    BackgroundColor #FFFFFF
+    BorderColor #2B60DE
+    ArrowColor #2B60DE
+    FontName "Segoe UI"
+    FontSize 11
+}
+
+skinparam stereotypePosition none
+skinparam shadowing false
+skinparam roundcorner 5
+
+' --- Parent Laravel Base Classes ---
+abstract class "Illuminate\Routing\Controller" as BaseController {
+    +middleware(middleware : array|string) : void
+}
+
+abstract class "Illuminate\Database\Eloquent\Model" as BaseModel {
+    +save() : bool
+    +update(attributes : array) : bool
+    +delete() : bool
+    +{static} create(attributes : array) : Model
+    +{static} where(column : string, operator : string, value : any) : Builder
+    +{static} find(id : int) : Model|null
+}
+
+' --- Third-Party Integrations ---
+class "RajaOngkir API" as ROAPI << External >> {
+    +POST /cost
+    +POST /waybill
+}
+
+class "Midtrans API" as MidtransAPI << External >> {
+    +POST /snap/v1/transactions
+}
+
+' --- Controllers ---
+package "Controllers" {
+    class RegisterController {
+        +register(request : Request) : Response
+    }
+    class SellerRegisterController {
+        +registerStore(request : Request) : Response
+    }
+    class LoginController {
+        +login(request : Request) : Response
+        +logout() : Response
+    }
+    class ProfileController {
+        +update(request : Request) : Response
+    }
+    class StoreProfileController {
+        +update(request : Request) : Response
+    }
+    class ProductController {
+        +index(request : Request) : Response
+        +show(slug : string) : Response
+    }
+    class CartController {
+        +index() : Response
+        +store(request : Request) : Response
+        +update(request : Request, id : int) : Response
+        +destroy(id : int) : Response
+    }
+    class CheckoutController {
+        +checkout() : Response
+        +store(request : Request) : Response
+    }
+    class PaymentController {
+        +pay(order_id : int) : Response
+        +uploadProof(request : Request, order_id : int) : Response
+    }
+    class PaymentWebhookController {
+        +handleWebhook(request : Request) : Response
+    }
+    class ProductManagementController {
+        +index() : Response
+        +store(request : Request) : Response
+        +update(request : Request, id : int) : Response
+        +destroy(id : int) : Response
+    }
+    class StoreCategoryController {
+        +store(request : Request) : Response
+        +destroy(id : int) : Response
+    }
+    class StockController {
+        +mutate(request : Request) : Response
+    }
+    class OrderController {
+        +index() : Response
+        +process(id : int) : Response
+        +ship(request : Request, id : int) : Response
+        +cancel(request : Request, id : int) : Response
+        +complete(id : int) : Response
+    }
+    class WaybillController {
+        +track(id : int) : Response
+    }
+    class AdminUserController {
+        +index() : Response
+        +updateStatus(request: Request, id: int) : Response
+    }
+    class AdminStoreVerificationController {
+        +index() : Response
+        +approve(id : int) : Response
+        +reject(request : Request, id : int) : Response
+    }
+    class MasterDataController {
+        +storeCategory(request : Request) : Response
+        +destroyCategory(id : int) : Response
+    }
+    class AdminTransactionController {
+        +index() : Response
+        +show(id : int) : Response
+    }
+    class AdminDashboardController {
+        +index() : Response
+    }
+    class ReportController {
+        +index() : Response
+        +exportExcel(request : Request) : Response
+        +exportPDF(request : Request) : Response
+    }
+}
+
+' --- Services ---
+package "Services" {
+    class RajaOngkirService {
+        -apiKey : string
+        -baseUrl : string
+        +hitungOngkir(origin: string, destination: string, weight: int, courier: string) : array
+        +lacakResi(waybill: string, courier: string) : array
+    }
+    
+    class MidtransService {
+        -serverKey : string
+        -isProduction : bool
+        +generateSnapToken(order : Order) : string
+        +verifyNotification(payload : array) : bool
+    }
+}
+
+' --- Models ---
+package "Models" {
+    class User {
+        +id : int
+        +name : string
+        +email : string
+        +password : string
+        +role : string
+        +is_active : bool
+        +phone : string
+        +avatar : string
+        +stores() : HasOne
+        +orders() : HasMany
+        +carts() : HasMany
+    }
+
+    class Store {
+        +id : int
+        +user_id : int
+        +name : string
+        +description : string
+        +address : string
+        +city_id : int
+        +balance : double
+        +status : string
+        +logo : string
+        +banner : string
+        +user() : BelongsTo
+        +products() : HasMany
+        +categories() : HasMany
+        +orders() : HasMany
+    }
+
+    class Product {
+        +id : int
+        +store_id : int
+        +category_id : int
+        +store_category_id : int|null
+        +name : string
+        +slug : string
+        +sku : string
+        +description : string
+        +purchase_price : double
+        +selling_price : double
+        +weight : int
+        +stock : int
+        +min_stock : int
+        +is_active : bool
+        +image : string
+        +store() : BelongsTo
+        +category() : BelongsTo
+        +storeCategory() : BelongsTo
+        +stockMutations() : HasMany
+    }
+
+    class Category {
+        +id : int
+        +name : string
+        +description : string
+        +products() : HasMany
+    }
+
+    class StoreCategory {
+        +id : int
+        +store_id : int
+        +name : string
+        +description : string
+        +store() : BelongsTo
+        +products() : HasMany
+    }
+
+    class StockMutation {
+        +id : int
+        +product_id : int
+        +type : string
+        +quantity : int
+        +notes : string
+        +created_at : Timestamp
+        +product() : BelongsTo
+    }
+
+    class Cart {
+        +id : int
+        +user_id : int
+        +product_id : int
+        +quantity : int
+        +user() : BelongsTo
+        +product() : BelongsTo
+    }
+
+    class Order {
+        +id : int
+        +buyer_id : int
+        +store_id : int
+        +invoice_number : string
+        +total_amount : double
+        +shipping_cost : double
+        +waybill : string|null
+        +courier : string
+        +payment_status : string
+        +status : string
+        +snap_token : string|null
+        +payment_proof : string|null
+        +notes : string|null
+        +completed_at : Timestamp|null
+        +created_at : Timestamp
+        +buyer() : BelongsTo
+        +store() : BelongsTo
+        +items() : HasMany
+    }
+
+    class OrderItem {
+        +id : int
+        +order_id : int
+        +product_id : int
+        +quantity : int
+        +price : double
+        +order() : BelongsTo
+        +product() : BelongsTo
+    }
+}
+
+' --- Inheritances ---
+BaseController <|-- RegisterController
+BaseController <|-- SellerRegisterController
+BaseController <|-- LoginController
+BaseController <|-- ProfileController
+BaseController <|-- StoreProfileController
+BaseController <|-- ProductController
+BaseController <|-- CartController
+BaseController <|-- CheckoutController
+BaseController <|-- PaymentController
+BaseController <|-- PaymentWebhookController
+BaseController <|-- ProductManagementController
+BaseController <|-- StoreCategoryController
+BaseController <|-- StockController
+BaseController <|-- OrderController
+BaseController <|-- WaybillController
+BaseController <|-- AdminUserController
+BaseController <|-- AdminStoreVerificationController
+BaseController <|-- MasterDataController
+BaseController <|-- AdminTransactionController
+BaseController <|-- AdminDashboardController
+BaseController <|-- ReportController
+
+BaseModel <|-- User
+BaseModel <|-- Store
+BaseModel <|-- Product
+BaseModel <|-- Category
+BaseModel <|-- StoreCategory
+BaseModel <|-- StockMutation
+BaseModel <|-- Cart
+BaseModel <|-- Order
+BaseModel <|-- OrderItem
+
+' --- Service Dependencies ---
+RajaOngkirService ..> ROAPI : call API
+MidtransService ..> MidtransAPI : call API
+
+CheckoutController ..> RajaOngkirService : use
+WaybillController ..> RajaOngkirService : use
+PaymentController ..> MidtransService : use
+PaymentWebhookController ..> MidtransService : use
+OrderController ..> MidtransService : (pembatalan/restock)
+
+' --- Model Relationships (Associations, Aggregations, Compositions) ---
+User "1" -- "0..1" Store : owns >
+Store "1" o-- "many" Product : lists >
+Store "1" *-- "many" StoreCategory : defines >
+Category "1" o-- "many" Product : groups >
+StoreCategory "1" o-- "many" Product : groups_store >
+Product "1" *-- "many" StockMutation : logs >
+
+User "1" *-- "many" Cart : holds >
+Cart "many" o-- "1" Product : contains >
+
+User "1" *-- "many" Order : buys >
+Store "1" *-- "many" Order : sells >
+Order "1" *-- "many" OrderItem : contains >
+OrderItem "many" o-- "1" Product : points_to >
+
+@enduml

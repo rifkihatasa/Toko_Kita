@@ -1,0 +1,70 @@
+@startuml
+title Sequence Diagram - Menyelesaikan Pembayaran
+
+actor "Pembeli (Buyer)" as Buyer
+boundary "Browser / View" as Browser
+control "PaymentController" as Controller
+control "MidtransService" as MService
+actor "Midtrans Snap API" as MidtransAPI << External >>
+entity "Order Model" as OrderModel
+database "MySQL Database" as DB
+
+Buyer -> Browser: Pilih Metode Pembayaran
+activate Browser
+
+alt Pilihan = Midtrans Snap
+    Browser -> Controller: GET /payment/midtrans/{order_id}
+    activate Controller
+    
+    Controller -> MService: generateSnapToken(order)
+    activate MService
+    
+    MService -> MidtransAPI: POST /snap/v1/transactions (Server Key, Order details)
+    activate MidtransAPI
+    MidtransAPI --> MService: Response JSON (Token, Redirect URL)
+    deactivate MidtransAPI
+    
+    MService --> Controller: Snap Token
+    deactivate MService
+    
+    Controller -> OrderModel: Simpan Snap Token ke database pesanan
+    activate OrderModel
+    OrderModel -> DB: UPDATE orders SET snap_token = :token WHERE id = :id
+    activate DB
+    DB --> OrderModel: Success
+    deactivate DB
+    OrderModel --> Controller: Success
+    deactivate OrderModel
+    
+    Controller --> Browser: Response JSON/View Snap Token
+    deactivate Controller
+    
+    Browser -> Browser: Render Midtrans Snap Modal Popup
+    Browser --> Buyer: Tampilkan Layar Transaksi Midtrans
+    Buyer -> Browser: Selesaikan Pembayaran di antarmuka Midtrans Snap
+    Browser -> Browser: Callback event (success/pending)
+    Browser --> Buyer: Tampilkan Status Pembayaran Berhasil (Client-side)
+
+else Pilihan = Transfer Manual
+    Buyer -> Browser: Unggah Foto Bukti Transfer Manual
+    Browser -> Controller: POST /payment/manual/{order_id} (bukti_bayar)
+    activate Controller
+    
+    Controller -> Controller: Simpan file bukti ke folder storage/proofs
+    
+    Controller -> OrderModel: Update Status Pesanan & Bukti Bayar
+    activate OrderModel
+    OrderModel -> DB: UPDATE orders SET payment_status = "waiting_verification", payment_proof = :path WHERE id = :id
+    activate DB
+    DB --> OrderModel: Success
+    deactivate DB
+    OrderModel --> Controller: Success
+    deactivate OrderModel
+    
+    Controller --> Browser: Redirect back with success message
+    deactivate Controller
+    Browser --> Buyer: Tampilkan Halaman Status "Menunggu Verifikasi Penjual"
+    deactivate Browser
+end
+
+@enduml

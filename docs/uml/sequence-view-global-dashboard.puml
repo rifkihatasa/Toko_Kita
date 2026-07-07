@@ -1,0 +1,61 @@
+@startuml
+title Sequence Diagram - Mengakses Dasbor Laporan Global Platform
+
+actor "Administrator (Admin)" as Admin
+boundary "Browser / View" as Browser
+control "AdminDashboardController" as Controller
+entity "User Model" as UserModel
+entity "Store Model" as StoreModel
+entity "Order Model" as OrderModel
+database "MySQL Database" as DB
+
+Admin -> Browser: Mengakses Halaman Dashboard Admin
+activate Browser
+
+Browser -> Controller: GET /admin/dashboard
+activate Controller
+
+' Query Aggregations
+Controller -> UserModel: Hitung Total Pengguna
+activate UserModel
+UserModel -> DB: SELECT count(*) FROM users WHERE role IN ("buyer", "seller")
+activate DB
+DB --> UserModel: Count users (int)
+deactivate DB
+UserModel --> Controller: Count users
+deactivate UserModel
+
+Controller -> StoreModel: Hitung Total Toko Aktif
+activate StoreModel
+StoreModel -> DB: SELECT count(*) FROM stores WHERE status = "active"
+activate DB
+DB --> StoreModel: Count stores (int)
+deactivate DB
+StoreModel --> Controller: Count stores
+deactivate StoreModel
+
+Controller -> OrderModel: Hitung Omzet Global Platform (Pesanan Selesai)
+activate OrderModel
+OrderModel -> DB: SELECT sum(total_amount - shipping_cost) FROM orders WHERE status = "selesai"
+activate DB
+DB --> OrderModel: Sum amount (double)
+deactivate DB
+OrderModel --> Controller: Sum amount
+deactivate OrderModel
+
+Controller -> OrderModel: Ambil 5 Transaksi Terbaru
+activate OrderModel
+OrderModel -> DB: SELECT * FROM orders ORDER BY created_at DESC LIMIT 5
+activate DB
+DB --> OrderModel: Collections
+deactivate DB
+OrderModel --> Controller: Collections
+deactivate OrderModel
+
+Controller --> Browser: Render View "admin.dashboard" dengan data statistik & grafik
+deactivate Controller
+
+Browser --> Admin: Menampilkan Dashboard Utama Admin dengan Widget KPI & Grafik Ringkasan
+deactivate Browser
+
+@enduml

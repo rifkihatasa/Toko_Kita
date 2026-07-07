@@ -1,0 +1,102 @@
+@startuml
+title Sequence Diagram - Modul Pelaporan & Analitik (10 Jenis Laporan)
+
+actor "Penjual / Pembeli" as User
+boundary "Browser / View" as Browser
+control "ReportController" as Controller
+control "Laravel Excel (Exporter)" as ExcelExporter
+control "DomPDF (PDF Engine)" as PDFEngine
+entity "Order Model" as OrderModel
+entity "Product Model" as ProductModel
+database "MySQL Database" as DB
+
+User -> Browser: Memilih jenis laporan & format dokumen
+activate Browser
+
+Browser -> Controller: GET /seller/reports?type=R1..R10&format=dashboard|chart|excel|pdf
+activate Controller
+
+alt Format = Dashboard UI
+    alt Pilihan = R1 (Ringkasan KPI)
+        Controller -> OrderModel: Hitung omzet, pesanan aktif, total pelanggan
+        activate OrderModel
+        OrderModel -> DB: SELECT SUM(total_amount), COUNT(id) FROM orders WHERE ...
+        activate DB
+        DB --> OrderModel: Aggregate values
+        deactivate DB
+        OrderModel --> Controller: Data KPI
+        deactivate OrderModel
+        Controller --> Browser: Render widget dashboard
+    else Pilihan = R2 (Produk Populer & Kritis)
+        Controller -> ProductModel: Query produk terlaris & stok kritis
+        activate ProductModel
+        ProductModel -> DB: SELECT * FROM products WHERE stock <= min_stock ...
+        activate DB
+        DB --> ProductModel: Collections
+        deactivate DB
+        ProductModel --> Controller: Collections
+        deactivate ProductModel
+        Controller --> Browser: Render tabel warning & badge
+    end
+    Browser --> User: Menampilkan widget/tabel di layar dashboard
+
+else Format = Grafik Analitik (Chart.js)
+    Controller -> OrderModel: Query data historis bulanan / kategori produk
+    activate OrderModel
+    OrderModel -> DB: SELECT created_at, total_amount FROM orders ...
+    activate DB
+    DB --> OrderModel: Sales data
+    deactivate DB
+    OrderModel --> Controller: Sales data array
+    deactivate OrderModel
+    Controller --> Browser: Response JSON data grafik (R3 / R4 / R5)
+    Browser -> Browser: Render grafik via Chart.js
+    Browser --> User: Menampilkan Chart (Line / Pie / Bar)
+
+else Format = Export Excel (.xlsx)
+    Controller -> ExcelExporter: Download Excel (R6 / R7 / R8)
+    activate ExcelExporter
+    ExcelExporter -> DB: Query data mentah transaksi / inventori / pelanggan
+    activate DB
+    DB --> ExcelExporter: Raw records
+    deactivate DB
+    ExcelExporter -> ExcelExporter: Susun baris sheet & styling kolom
+    ExcelExporter --> Controller: Binary File (.xlsx)
+    deactivate ExcelExporter
+    Controller --> Browser: Send file attachment (.xlsx)
+    deactivate Controller
+    Browser --> User: Otomatis mengunduh file Excel ke perangkat
+
+else Format = Cetak PDF (.pdf)
+    alt Pilihan = R9 (Laba Kotor Bulanan)
+        Controller -> OrderModel: Ambil data penjualan & COGS (harga beli)
+        activate OrderModel
+        OrderModel -> DB: SELECT SUM(price * qty) - SUM(cost * qty) FROM order_items ...
+        activate DB
+        DB --> OrderModel: Laba kotor (double)
+        deactivate DB
+        OrderModel --> Controller: Laba kotor
+        deactivate OrderModel
+    else Pilihan = R10 (Faktur/Invoice)
+        Controller -> OrderModel: Ambil rincian data transaksi tunggal
+        activate OrderModel
+        OrderModel -> DB: SELECT * FROM orders JOIN order_items ... WHERE orders.id = :id
+        activate DB
+        DB --> OrderModel: Order details
+        deactivate DB
+        OrderModel --> Controller: Order details
+        deactivate OrderModel
+    end
+    Controller -> Controller: Load View HTML Blade Template
+    Controller -> PDFEngine: loadHTML($htmlView)->download($filename)
+    activate PDFEngine
+    PDFEngine -> PDFEngine: Konversi tag HTML/CSS menjadi dokumen PDF
+    PDFEngine --> Controller: Binary Stream PDF
+    deactivate PDFEngine
+    Controller --> Browser: Stream file PDF (HTTP 200)
+    deactivate Controller
+    Browser --> User: Menampilkan berkas PDF / Cetak faktur langsung
+    deactivate Browser
+end
+
+@enduml

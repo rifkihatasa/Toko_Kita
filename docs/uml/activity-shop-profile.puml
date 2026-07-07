@@ -1,0 +1,30 @@
+@startuml
+title Activity Diagram - Mengatur Profil & Alamat Toko
+
+|Penjual (Seller)|
+start
+:Mengakses halaman Pengaturan Toko;
+:Mengubah data toko (Nama Toko, Deskripsi, Logo, Banner, Alamat Toko);
+:Memilih Provinsi, Kabupaten/Kota, dan Kecamatan asal pengiriman;
+:Mengklik tombol "Perbarui Profil Toko";
+
+|Sistem TokoKita|
+:Memvalidasi kebenaran input dan kecocokan ID kota dengan RajaOngkir;
+if (Validasi Berhasil?) then (Ya)
+    if (Ada Logo/Banner Baru?) then (Ya)
+        :Mengunggah file ke folder public/storage;
+        :Memperbarui referensi path gambar;
+    endif
+    :Memperbarui data Toko di database (termasuk origin_id kota/kabupaten);
+    :Menampilkan pesan "Profil Toko Berhasil Diperbarui";
+    |Penjual (Seller)|
+    :Melihat pembaruan data toko;
+    stop
+else (Tidak)
+    |Sistem TokoKita|
+    :Menampilkan kembali halaman dengan error validasi;
+    |Penjual (Seller)|
+    :Memperbaiki data input;
+    detach
+endif
+@enduml

@@ -1,0 +1,51 @@
+@startuml
+title Sequence Diagram - Registrasi Toko (Seller)
+
+actor "Penjual (Seller)" as Seller
+boundary "Browser / View" as Browser
+control "SellerRegisterController" as Controller
+entity "User Model" as UserModel
+entity "Store Model" as StoreModel
+database "MySQL Database" as DB
+
+Seller -> Browser: Mengisi Form Pendaftaran Toko & Pemilik
+Seller -> Browser: Mengklik "Daftar Toko"
+activate Browser
+
+Browser -> Controller: POST /seller/register
+activate Controller
+
+Controller -> Controller: Validasi Input (Email unik, Nama Toko unik)
+alt Validasi Gagal
+    Controller --> Browser: Redirect back with errors (HTTP 302)
+    Browser --> Seller: Menampilkan Pesan Error Validasi
+else Validasi Sukses
+    Controller -> Controller: Start DB Transaction (DB::beginTransaction())
+    
+    Controller -> UserModel: Create User (Role: Seller)
+    activate UserModel
+    UserModel -> DB: INSERT INTO users (name, email, password, role="seller")
+    activate DB
+    DB --> UserModel: User ID
+    deactivate DB
+    UserModel --> Controller: User instance
+    deactivate UserModel
+    
+    Controller -> StoreModel: Create Store (User ID, Name, Description, Address)
+    activate StoreModel
+    StoreModel -> DB: INSERT INTO stores (user_id, name, description, address, status="pending")
+    activate DB
+    DB --> StoreModel: Store ID
+    deactivate DB
+    StoreModel --> Controller: Store instance
+    deactivate StoreModel
+    
+    Controller -> Controller: DB::commit()
+    Controller --> Browser: Redirect to /seller/waiting-verification
+    deactivate Controller
+    
+    Browser --> Seller: Tampilkan Halaman "Menunggu Verifikasi Admin"
+    deactivate Browser
+end
+
+@enduml

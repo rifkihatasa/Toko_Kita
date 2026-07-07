@@ -1,0 +1,51 @@
+@startuml
+title Activity Diagram - Melakukan Checkout Pesanan
+
+|Pembeli (Buyer)|
+start
+:Mengklik tombol "Checkout" dari halaman Keranjang Belanja;
+
+|Sistem TokoKita|
+:Mengambil data keranjang belanja;
+:Mengidentifikasi alamat asal toko (Seller origin_id) dan alamat tujuan pembeli (Buyer city_id);
+:Menghitung berat total barang belanjaan;
+
+' RajaOngkir API Swimlane
+|RajaOngkir API|
+:Menerima request hitung ongkir (origin, destination, weight, couriers);
+:Memproses tarif kurir (JNE, TIKI, POS);
+:Mengirimkan kembali data ongkos kirim ke Sistem;
+
+|Sistem TokoKita|
+:Menerima pilihan kurir dan tarif;
+:Merender halaman checkout (menampilkan opsi kurir, durasi, biaya ongkir, total pembayaran);
+
+|Pembeli (Buyer)|
+:Memilih kurir dan jenis layanan;
+:Memilih Metode Pembayaran (Midtrans / Transfer Manual);
+:Mengonfirmasi pesanan ("Buat Pesanan");
+
+|Sistem TokoKita|
+:Memulai database transaction (`DB::beginTransaction()`);
+:Melakukan penguncian baris data produk (`SELECT ... FOR UPDATE`);
+:Memeriksa ketersediaan stok sekali lagi;
+if (Stok Masih Cukup?) then (Ya)
+    :Mengurangi stok produk;
+    :Mencatat mutasi stok keluar di tabel `stock_mutations`;
+    :Menyimpan data pesanan baru di tabel `orders` (Status: Menunggu Pembayaran);
+    :Menyimpan detail pesanan di `order_items`;
+    :Mengosongkan keranjang belanja pembeli;
+    :Melakukan `DB::commit()`;
+    :Mengarahkan pembeli ke Halaman Pembayaran;
+    |Pembeli (Buyer)|
+    :Menerima halaman pembayaran;
+    stop
+else (Tidak)
+    |Sistem TokoKita|
+    :Melakukan rollback database (`DB::rollBack()`);
+    :Menampilkan notifikasi "Transaksi Gagal: Stok Habis";
+    |Pembeli (Buyer)|
+    :Kembali ke Keranjang untuk menyesuaikan pesanan;
+    stop
+endif
+@enduml

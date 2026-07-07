@@ -1,0 +1,65 @@
+@startuml
+title Sequence Diagram - Mencatat Mutasi Stok (E-Inventory)
+
+actor "Penjual (Seller)" as Seller
+boundary "Browser / View" as Browser
+control "StockController" as Controller
+entity "Product Model" as ProductModel
+entity "StockMutation Model" as MutationModel
+database "MySQL Database" as DB
+
+Seller -> Browser: Mengisi data Restock / Penyesuaian (Produk, Kuantitas, Keterangan)
+Seller -> Browser: Klik "Simpan Mutasi"
+activate Browser
+
+Browser -> Controller: POST /seller/stock/mutate
+activate Controller
+
+Controller -> Controller: Validasi Input (Kuantitas >= 1, Product ID valid)
+alt Validasi Gagal
+    Controller --> Browser: Redirect back with errors
+    Browser --> Seller: Menampilkan Error Validasi
+else Validasi Sukses
+    group Database Transaction [DB::transaction()]
+        Controller -> ProductModel: Dapatkan stok lama produk
+        activate ProductModel
+        ProductModel -> DB: SELECT stock, min_stock FROM products WHERE id = :product_id
+        activate DB
+        DB --> ProductModel: Stock data
+        deactivate DB
+        ProductModel --> Controller: Stock data
+        deactivate ProductModel
+        
+        Controller -> Controller: Hitung stok baru = stock_lama + qty_mutasi
+        
+        Controller -> MutationModel: Catat Riwayat Mutasi Stok
+        activate MutationModel
+        MutationModel -> DB: INSERT INTO stock_mutations (product_id, type=:type, quantity=:qty, notes=:notes)
+        activate DB
+        DB --> MutationModel: Success
+        deactivate DB
+        MutationModel --> Controller: Success
+        deactivate MutationModel
+        
+        Controller -> ProductModel: Perbarui Stok Produk
+        activate ProductModel
+        ProductModel -> DB: UPDATE products SET stock = :stok_baru WHERE id = :product_id
+        activate DB
+        DB --> ProductModel: Success
+        deactivate DB
+        ProductModel --> Controller: Success
+        deactivate ProductModel
+    end
+    
+    ' Pemicu Alert Stok Kritis
+    alt stok_baru <= min_stock (Ambangan Stok Kritis)
+        Controller -> Controller: Generate low stock alert notification
+    end
+    
+    Controller --> Browser: Redirect with success message
+    deactivate Controller
+    Browser --> Seller: Tampilkan Notifikasi Mutasi Berhasil & Sisa Stok Baru
+    deactivate Browser
+end
+
+@enduml

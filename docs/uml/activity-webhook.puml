@@ -1,0 +1,35 @@
+@startuml
+title Activity Diagram - Memproses Webhook Status Pembayaran
+
+|Midtrans Payment Gateway|
+start
+:Mengirimkan data notifikasi status transaksi via HTTP POST (Webhook);
+
+|Sistem TokoKita|
+:Menerima payload JSON notifikasi;
+:Menghitung Signature Key (menggunakan order_id, status_code, gross_amount, dan Server Key);
+:Memverifikasi keaslian Signature Key;
+if (Signature Valid?) then (Ya)
+    :Memulai database transaction (`DB::beginTransaction()`);
+    :Mencari data transaksi berdasarkan `order_id`;
+    if (Status Pembayaran dari Midtrans?) then (settlement / capture)
+        :Memperbarui status pembayaran transaksi menjadi "Paid" (Lunas);
+        :Mengubah status pesanan menjadi "Diproses";
+        :Mengirimkan notifikasi ke Penjual bahwa ada pesanan baru;
+    elseif (expire / cancel / deny) then (Batal)
+        :Memperbarui status pembayaran transaksi menjadi "Failed/Expired";
+        :Mengubah status pesanan menjadi "Dibatalkan";
+        :Mengembalikan stok produk (restock mutasi masuk);
+        :Mencatat mutasi pengembalian stok di database;
+    else (pending)
+        :Mempertahankan status "Menunggu Pembayaran";
+    endif
+    :Melakukan `DB::commit()`;
+    :Mengirimkan respon HTTP 200 OK ke Midtrans;
+    stop
+else (Tidak)
+    :Mencatat log kegagalan validasi signature (potensi fraud);
+    :Mengirimkan respon HTTP 403 Forbidden ke Midtrans;
+    stop
+endif
+@enduml

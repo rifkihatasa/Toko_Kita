@@ -1,0 +1,43 @@
+@startuml
+title Sequence Diagram - Mengelola Profil Pengguna
+
+actor "Pengguna (User)" as User
+boundary "Browser / View" as Browser
+control "ProfileController" as Controller
+entity "User Model" as Model
+database "MySQL Database" as DB
+
+User -> Browser: Memasukkan data profil baru & mengunggah Foto Profil
+User -> Browser: Mengklik "Simpan Perubahan"
+activate Browser
+
+Browser -> Controller: PUT /profile/update
+activate Controller
+
+Controller -> Controller: Validasi Input (Nama, Telepon, Format Gambar)
+alt Validasi Gagal
+    Controller --> Browser: Redirect back with errors
+    Browser --> User: Menampilkan Error Validasi
+else Validasi Sukses
+    opt Ada Upload File Foto Baru
+        Controller -> Controller: Simpan file ke Storage (Disk: public)
+        Controller -> Controller: Hapus file foto lama dari Storage
+    end
+    
+    Controller -> Model: Perbarui Data Pengguna (termasuk path foto)
+    activate Model
+    Model -> DB: UPDATE users SET name = :name, phone = :phone, avatar = :path WHERE id = :user_id
+    activate DB
+    DB --> Model: Success
+    deactivate DB
+    Model --> Controller: Success
+    deactivate Model
+    
+    Controller --> Browser: Redirect back with success status
+    deactivate Controller
+    
+    Browser --> User: Menampilkan Notifikasi Berhasil & Profil Terupdate
+    deactivate Browser
+end
+
+@enduml

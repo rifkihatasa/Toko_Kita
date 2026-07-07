@@ -1,0 +1,37 @@
+@startuml
+title Activity Diagram - Mengelola Kategori Produk Toko
+
+|Penjual (Seller)|
+start
+:Membuka menu Kategori Produk;
+:Memilih opsi (Tambah Kategori Baru / Edit Kategori / Hapus Kategori);
+if (Opsi?) then (Tambah / Edit)
+    :Memasukkan Nama Kategori dan Deskripsi Singkat;
+    :Mengklik tombol "Simpan Kategori";
+    |Sistem TokoKita|
+    :Memvalidasi data nama kategori toko;
+    if (Validasi Sukses?) then (Ya)
+        :Menyimpan/Memperbarui kategori di tabel `store_categories` (dibatasi per `store_id`);
+        :Menampilkan notifikasi "Kategori Berhasil Disimpan";
+    else (Tidak)
+        :Menampilkan kembali form dengan pesan error;
+        |Penjual (Seller)|
+        :Memperbaiki input;
+        detach
+    endif
+else (Hapus)
+    |Penjual (Seller)|
+    :Mengklik tombol Hapus dan mengonfirmasi;
+    |Sistem TokoKita|
+    :Memeriksa apakah kategori sedang digunakan oleh produk aktif;
+    if (Digunakan?) then (Ya)
+        :Menampilkan notifikasi "Gagal: Kategori masih digunakan oleh produk";
+    else (Tidak)
+        :Menghapus data kategori dari database;
+        :Menampilkan notifikasi "Kategori Berhasil Dihapus";
+    endif
+endif
+|Penjual (Seller)|
+:Melihat daftar kategori terupdate;
+stop
+@enduml

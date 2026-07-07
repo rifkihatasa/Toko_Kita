@@ -1,0 +1,45 @@
+@startuml
+title Activity Diagram - Mengelola Katalog Produk
+
+|Penjual (Seller)|
+start
+:Membuka menu Kelola Produk;
+:Memilih aksi (Tambah Produk Baru / Edit Produk / Hapus Produk);
+if (Aksi?) then (Tambah / Edit)
+    :Mengisi formulir produk (Nama Produk, SKU, Deskripsi, Harga Beli, Harga Jual, Berat, Stok Awal, Kategori, Foto Produk);
+    :Mengklik tombol "Simpan Produk";
+    |Sistem TokoKita|
+    :Memvalidasi data input (SKU unik, berat harus angka, dll);
+    if (Validasi Sukses?) then (Ya)
+        if (Ada File Foto Produk?) then (Ya)
+            :Mengunggah foto ke folder storage;
+            :Menghasilkan path URL foto;
+        endif
+        :Menyimpan/Memperbarui data produk ke tabel `products`;
+        if (Ini Produk Baru?) then (Ya)
+            :Mencatat mutasi stok awal di tabel `stock_mutations`;
+        endif
+        :Menampilkan notifikasi "Produk Berhasil Disimpan";
+    else (Tidak)
+        :Menampilkan kembali form dengan error input;
+        |Penjual (Seller)|
+        :Memperbaiki data;
+        detach
+    endif
+else (Hapus)
+    |Penjual (Seller)|
+    :Konfirmasi hapus produk;
+    |Sistem TokoKita|
+    :Memeriksa apakah produk sedang dalam pesanan aktif (pending/proses);
+    if (Ada Pesanan Aktif?) then (Ya)
+        :Mencegah penghapusan produk;
+        :Menampilkan error "Produk tidak bisa dihapus karena sedang dalam transaksi";
+    else (Tidak)
+        :Menghapus data produk (soft delete atau delete);
+        :Menampilkan notifikasi "Produk Berhasil Dihapus";
+    endif
+endif
+|Penjual (Seller)|
+:Melihat daftar produk terbaru;
+stop
+@enduml

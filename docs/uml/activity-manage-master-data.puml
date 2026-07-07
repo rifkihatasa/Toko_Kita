@@ -1,0 +1,40 @@
+@startuml
+title Activity Diagram - Mengelola Master Data Kategori/Wilayah
+
+|Administrator (Admin)|
+start
+:Membuka menu Master Data;
+:Memilih kategori data yang ingin dikelola (Kategori Utama / Daftar Wilayah);
+:Memilih aksi (Tambah Baru / Edit / Hapus);
+
+if (Aksi?) then (Tambah / Edit)
+    :Memasukkan data baru (Nama Kategori Global / Kode Wilayah RajaOngkir);
+    :Mengklik tombol "Simpan Data";
+    |Sistem TokoKita|
+    :Memvalidasi keunikan nama kategori/kode wilayah;
+    if (Validasi Sukses?) then (Ya)
+        :Menyimpan/Memperbarui data di database;
+        :Menampilkan notifikasi "Master Data Berhasil Diperbarui";
+        stop
+    else (Tidak)
+        :Menampilkan kembali form dengan pesan error;
+        |Administrator (Admin)|
+        :Memperbaiki input;
+        detach
+    endif
+else (Hapus)
+    |Administrator (Admin)|
+    :Konfirmasi tindakan penghapusan;
+    |Sistem TokoKita|
+    :Memeriksa apakah data master terikat pada produk atau transaksi aktif;
+    if (Ada Keterikatan Data?) then (Ya)
+        :Mencegah penghapusan;
+        :Menampilkan pesan "Gagal: Data sedang digunakan";
+        stop
+    else (Tidak)
+        :Menghapus data dari tabel master;
+        :Menampilkan notifikasi "Data Berhasil Dihapus";
+        stop
+    endif
+endif
+@enduml

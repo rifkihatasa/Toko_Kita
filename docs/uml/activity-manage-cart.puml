@@ -1,0 +1,29 @@
+@startuml
+title Activity Diagram - Mengelola Keranjang Belanja
+
+|Pembeli (Buyer)|
+start
+:Memilih opsi "Tambah ke Keranjang" pada produk ATAU mengubah kuantitas di halaman keranjang;
+
+|Sistem TokoKita|
+:Mengambil ID produk dan kuantitas yang diminta;
+:Memeriksa ketersediaan stok produk di database;
+if (Stok >= Kuantitas yang Diminta?) then (Ya)
+    if (Produk sudah ada di Keranjang?) then (Ya)
+        :Memperbarui kuantitas produk di keranjang;
+    else (Tidak)
+        :Menambahkan produk baru ke keranjang belanja;
+    endif
+    :Menghitung ulang subtotal dan total berat keranjang;
+    :Menampilkan halaman keranjang terupdate;
+    |Pembeli (Buyer)|
+    :Melihat keranjang terupdate;
+    stop
+else (Tidak)
+    |Sistem TokoKita|
+    :Menampilkan notifikasi "Stok Tidak Mencukupi";
+    |Pembeli (Buyer)|
+    :Melihat pesan error dan mengubah kuantitas;
+    stop
+endif
+@enduml

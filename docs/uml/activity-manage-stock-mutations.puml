@@ -1,0 +1,38 @@
+@startuml
+title Activity Diagram - Mencatat Mutasi Stok (E-Inventory)
+
+|Penjual (Seller)|
+start
+:Membuka Halaman Detail Inventori Produk;
+:Memilih jenis mutasi (Stok Masuk / Stok Penyesuaian);
+:Memasukkan jumlah stok tambahan/penyesuaian dan keterangan (alasan mutasi);
+:Mengklik tombol "Simpan Mutasi";
+
+|Sistem TokoKita|
+:Memvalidasi kebenaran kuantitas (harus integer positif);
+if (Validasi Sukses?) then (Ya)
+    :Memulai database transaction;
+    :Menghitung stok baru produk (Stok Lama + Jumlah Mutasi);
+    :Menyimpan data mutasi ke tabel `stock_mutations` (tipe, jumlah, keterangan);
+    :Memperbarui kolom `stock` pada tabel `products`;
+    :Commit database transaction;
+    
+    ' Pemicu Alert Stok Kritis (Extend)
+    if (Stok Baru <= Ambang Batas Minimum (Reorder Point)?) then (Ya)
+        :Membuat data notifikasi stok kritis baru;
+        :Menampilkan tanda peringatan (merah/alert) pada dashboard penjual;
+    else (Tidak)
+        :Menghapus status alert lama jika stok sudah di atas minimum;
+    endif
+    :Menampilkan notifikasi sukses "Mutasi Stok Berhasil Dicatat";
+    |Penjual (Seller)|
+    :Melihat sisa stok produk terupdate dan status alert;
+    stop
+else (Tidak)
+    |Sistem TokoKita|
+    :Menampilkan kembali form dengan pesan error;
+    |Penjual (Seller)|
+    :Memperbaiki input;
+    detach
+endif
+@enduml

@@ -1,0 +1,39 @@
+@startuml
+title Sequence Diagram - Registrasi Akun Pembeli
+
+actor "Pembeli (Buyer)" as Buyer
+boundary "Browser / View" as Browser
+control "RegisterController" as Controller
+entity "User Model" as Model
+database "MySQL Database" as DB
+
+Buyer -> Browser: Mengisi Form Registrasi (Nama, Email, Password)
+Buyer -> Browser: Mengklik "Daftar Sekarang"
+activate Browser
+
+Browser -> Controller: POST /register
+activate Controller
+
+Controller -> Controller: Validasi Input (Format Email, Password Min Length)
+alt Validasi Gagal
+    Controller --> Browser: Redirect back with errors (HTTP 302)
+    Browser --> Buyer: Menampilkan Pesan Error Validasi
+else Validasi Sukses
+    Controller -> Model: Hash Password (Bcrypt) & Create User Data
+    activate Model
+    Model -> DB: INSERT INTO users (name, email, password, role="buyer")
+    activate DB
+    DB --> Model: User Saved (ID, Timestamp)
+    deactivate DB
+    Model --> Controller: User instance
+    deactivate Model
+    
+    Controller -> Controller: Auth::login($user) (Mulai Session)
+    Controller --> Browser: Redirect to /home
+    deactivate Controller
+    
+    Browser --> Buyer: Tampilkan Halaman Beranda Pembeli
+    deactivate Browser
+end
+
+@enduml
