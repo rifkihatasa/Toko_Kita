@@ -34,4 +34,9 @@ class Store extends Model
     {
         return $this->hasMany(Voucher::class);
     }
+
+    public function categories()
+    {
+        return $this->hasMany(StoreCategory::class);
+    }
 }

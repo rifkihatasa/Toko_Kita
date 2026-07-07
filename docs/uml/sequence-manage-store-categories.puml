@@ -43,7 +43,7 @@ else Aksi = Hapus
     ' Validasi keterikatan kategori pada produk aktif
     Controller -> Model: Cek keterikatan produk pada kategori
     activate Model
-    Model -> DB: SELECT COUNT(*) FROM products WHERE category_id = :id AND deleted_at IS NULL
+    Model -> DB: SELECT COUNT(*) FROM products WHERE store_category_id = :id AND deleted_at IS NULL
     activate DB
     DB --> Model: Count products (int)
     deactivate DB

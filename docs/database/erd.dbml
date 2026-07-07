@@ -1,0 +1,221 @@
+// DBML Specification for TokoKita Database Schema
+
+Table users {
+  id bigint [primary key, increment]
+  name varchar(255)
+  email varchar(255) [unique]
+  email_verified_at timestamp [null]
+  password varchar(255)
+  role varchar(50) [default: 'buyer']
+  is_active boolean [default: true]
+  phone varchar(50) [null]
+  avatar varchar(255) [null]
+  remember_token varchar(100) [null]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table stores {
+  id bigint [primary key, increment]
+  user_id bigint [ref: - users.id]
+  name varchar(255)
+  description text [null]
+  address text [null]
+  city_id int
+  balance decimal(15,2) [default: 0]
+  status varchar(50) [default: 'pending']
+  logo varchar(255) [null]
+  banner varchar(255) [null]
+  notes text [null]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table categories {
+  id bigint [primary key, increment]
+  name varchar(255)
+  description text [null]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table store_categories {
+  id bigint [primary key, increment]
+  store_id bigint [ref: > stores.id]
+  name varchar(255)
+  description text [null]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table products {
+  id bigint [primary key, increment]
+  store_id bigint [ref: > stores.id]
+  category_id bigint [null, ref: > categories.id]
+  store_category_id bigint [null, ref: > store_categories.id]
+  name varchar(255)
+  slug varchar(255)
+  sku varchar(255) [unique]
+  description text [null]
+  purchase_price decimal(15,2)
+  selling_price decimal(15,2)
+  weight int
+  stock int [default: 0]
+  min_stock int [default: 0]
+  is_active boolean [default: true]
+  image varchar(255) [null]
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp [null]
+}
+
+Table product_variants {
+  id bigint [primary key, increment]
+  product_id bigint [ref: > products.id]
+  name varchar(255)
+  additional_price decimal(15,2) [default: 0]
+  stock int [default: 0]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table vouchers {
+  id bigint [primary key, increment]
+  store_id bigint [null, ref: > stores.id]
+  code varchar(255) [unique]
+  discount_type varchar(50)
+  discount_value decimal(15,2)
+  min_spend decimal(15,2) [default: 0]
+  max_discount decimal(15,2) [null]
+  start_date date
+  end_date date
+  quota int [default: 0]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table stock_mutations {
+  id bigint [primary key, increment]
+  product_id bigint [ref: > products.id]
+  type varchar(50)
+  quantity int
+  notes text [null]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table carts {
+  id bigint [primary key, increment]
+  user_id bigint [ref: > users.id]
+  product_id bigint [ref: > products.id]
+  quantity int
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table orders {
+  id bigint [primary key, increment]
+  buyer_id bigint [ref: > users.id]
+  store_id bigint [ref: > stores.id]
+  invoice_number varchar(255) [unique]
+  total_amount decimal(15,2)
+  shipping_cost decimal(15,2)
+  waybill varchar(255) [null]
+  courier varchar(50)
+  payment_status varchar(50) [default: 'pending']
+  status varchar(50) [default: 'pending']
+  snap_token varchar(255) [null]
+  payment_proof varchar(255) [null]
+  notes text [null]
+  completed_at timestamp [null]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table order_items {
+  id bigint [primary key, increment]
+  order_id bigint [ref: > orders.id]
+  product_id bigint [ref: > products.id]
+  quantity int
+  price decimal(15,2)
+  purchase_price decimal(15,2)
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table order_trackings {
+  id bigint [primary key, increment]
+  order_id bigint [ref: > orders.id]
+  status varchar(255)
+  notes text [null]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table order_returns {
+  id bigint [primary key, increment]
+  order_id bigint [ref: > orders.id]
+  reason text
+  status varchar(50) [default: 'pending']
+  photo varchar(255) [null]
+  admin_notes text [null]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table payments {
+  id bigint [primary key, increment]
+  order_id bigint [ref: > orders.id]
+  payment_method varchar(255)
+  amount decimal(15,2)
+  payment_proof varchar(255) [null]
+  status varchar(50) [default: 'pending']
+  verified_by bigint [null, ref: > users.id]
+  reconciled_at timestamp [null]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table reviews {
+  id bigint [primary key, increment]
+  order_item_id bigint [ref: > order_items.id]
+  product_id bigint [ref: > products.id]
+  user_id bigint [ref: > users.id]
+  rating int
+  comment text [null]
+  is_moderated boolean [default: false]
+  moderated_by bigint [null, ref: > users.id]
+  moderated_at timestamp [null]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table couriers {
+  id bigint [primary key, increment]
+  code varchar(50) [unique]
+  name varchar(255)
+  base_rate decimal(15,2)
+  estimated_days varchar(50)
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table sales_summaries {
+  id bigint [primary key, increment]
+  store_id bigint [ref: > stores.id]
+  date date
+  total_sales decimal(15,2)
+  total_orders int
+  total_cogs decimal(15,2)
+  gross_profit decimal(15,2)
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table wishlists {
+  id bigint [primary key, increment]
+  user_id bigint [ref: > users.id]
+  product_id bigint [ref: > products.id]
+  created_at timestamp
+  updated_at timestamp
+}
