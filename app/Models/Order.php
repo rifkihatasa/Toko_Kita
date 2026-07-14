@@ -148,6 +148,15 @@ class Order extends Model
     }
 
     /**
+     * Get the latest/primary payment for this order (singular).
+     * Used in views to check if a payment has been uploaded.
+     */
+    public function payment(): HasOne
+    {
+        return $this->hasOne(Payment::class, 'order_id')->latestOfMany();
+    }
+
+    /**
      * Scope a query to only include orders of a specific status.
      */
     public function scopeByStatus(Builder $query, string $status): Builder

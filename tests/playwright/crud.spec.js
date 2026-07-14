@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import path from 'path';
+import fs from 'fs';
 
 test.describe('End-to-End E-Commerce Flow Tests', () => {
 
@@ -108,8 +109,7 @@ test.describe('End-to-End E-Commerce Flow Tests', () => {
     
     // Create a dummy image for upload
     const dummyFilePath = path.join(process.cwd(), 'tests', 'dummy.png');
-    // Ensure the folder exists
-    const fs = require('fs');
+    // Pastikan folder tests/ ada dan buat dummy file untuk upload
     if (!fs.existsSync(path.dirname(dummyFilePath))) {
         fs.mkdirSync(path.dirname(dummyFilePath), { recursive: true });
     }

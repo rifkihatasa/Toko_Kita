@@ -171,7 +171,9 @@ class PembeliController extends Controller
 
     public function showOrder($id)
     {
-        $order = Order::where('buyer_id', Auth::id())->with(['store', 'items', 'items.product', 'items.variant', 'payment', 'orderReturn', 'trackings'])->findOrFail($id);
+        $order = Order::where('buyer_id', Auth::id())
+            ->with(['store', 'items', 'items.product', 'items.variant', 'payment', 'payments', 'orderReturn', 'trackings'])
+            ->findOrFail($id);
         return view('pembeli.order-detail', compact('order'));
     }
 
