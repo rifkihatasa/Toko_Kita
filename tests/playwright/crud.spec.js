@@ -62,8 +62,9 @@ test.describe('End-to-End E-Commerce Flow Tests', () => {
   });
 
   test('Buyer catalog, cart, checkout, payment, order completion, and review', async ({ page }) => {
-    // Gunakan produk dari seed data yang sudah ada (tidak bergantung pada test seller)
-    const seededProductName = 'Kipas Angin Mini USB Portable';
+    // Gunakan produk dari seed data yang sudah ada dan TIDAK memiliki varian
+    // agar form add-to-cart tidak memerlukan pemilihan varian (required)
+    const seededProductName = 'Powerbank 10000mAh Fast Charging';
 
     // 1. Login as Buyer
     await page.goto('/login');
@@ -76,10 +77,15 @@ test.describe('End-to-End E-Commerce Flow Tests', () => {
     await page.goto('/');
     await page.fill('input[name="search"]', seededProductName);
     await page.press('input[name="search"]', 'Enter');
-    await page.click(`h3:has-text("${seededProductName}")`);
+    // h3 tidak ada link — klik tombol 'Detail' di dalam card produk
+    await page.click(`.product-card:has(.product-name:has-text("${seededProductName}")) a:has-text("Detail")`);
+    // Tunggu navigasi ke halaman detail produk selesai
+    await page.waitForURL(/\/product\//);
 
-    // 3. Add to Cart
-    await page.fill('input[name="quantity"]', '2');
+    // 3. Add to Cart — quantity input is type="number" with id="quantity"
+    // Wait for the purchase form to be visible (only shown for pembeli role)
+    await expect(page.locator('#quantity')).toBeVisible();
+    await page.fill('#quantity', '2');
     await page.click('button:has-text("Masukkan Keranjang")');
     await expect(page).toHaveURL(/\/cart/);
     await expect(page.locator('.alert-success')).toContainText('Produk berhasil ditambahkan ke keranjang');
