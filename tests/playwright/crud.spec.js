@@ -100,9 +100,11 @@ test.describe('End-to-End E-Commerce Flow Tests', () => {
     await expect(page.locator('.alert-success')).toContainText('Checkout berhasil');
 
     // 5. Open order detail and upload fake payment proof
-    await page.click('a:has-text("Detail Pesanan") >> nth=0');
+    // Link di dashboard buyer: tombol 'Detail' (bukan 'Detail Pesanan')
+    await page.click('a:has-text("Detail") >> nth=0');
+    await page.waitForURL(/\/pembeli\/order\//);
     await page.selectOption('select[name="payment_method"]', 'Transfer Bank Mandiri');
-    await page.fill('input[name="amount"]', '300000'); // grand total approximation
+    // Input amount adalah readonly — tidak perlu di-fill, nilai sudah otomatis dari grand_total
     
     // Create a dummy image for upload
     const dummyFilePath = path.join(process.cwd(), 'tests', 'dummy.png');
@@ -152,6 +154,7 @@ test.describe('End-to-End E-Commerce Flow Tests', () => {
     await page.fill('input[name="shipping_receipt_number"]', 'JNE1234567890');
     await page.click('button:has-text("Kirim Pesanan")');
     await expect(page.locator('.alert-success')).toContainText('Nomor resi pengiriman berhasil dimasukkan');
+    // Seller logout: sidebar menggunakan button 'Logout'
     await page.click('button:has-text("Logout")');
 
     // 8. Buyer complete order
@@ -161,12 +164,15 @@ test.describe('End-to-End E-Commerce Flow Tests', () => {
     await page.click('button[type="submit"]');
     await page.goto(`/pembeli/order/${orderId}`);
     
-    await page.click('button:has-text("Konfirmasi Selesai")');
+    // Teks button di order-detail: 'Konfirmasi Pesanan Diterima'
+    await page.click('button:has-text("Konfirmasi Pesanan Diterima")');
     await expect(page.locator('.alert-success')).toContainText('Pesanan selesai');
 
     // 9. Buyer write review
+    // select rating dengan ID dinamis berdasar item, gunakan name selector
     await page.selectOption('select[name="rating"]', '5');
-    await page.fill('textarea[name="comment"]', 'Barang sangat bagus, pengiriman super cepat! Mantap!');
+    // comment di order-detail adalah type="text" bukan textarea
+    await page.fill('input[name="comment"]', 'Barang sangat bagus, pengiriman super cepat! Mantap!');
     await page.click('button:has-text("Kirim Ulasan")');
     await expect(page.locator('.alert-success')).toContainText('Ulasan berhasil dikirim');
 
