@@ -17,6 +17,27 @@ use Illuminate\Support\Facades\DB;
 
 class PenjualController extends Controller
 {
+    protected $productService;
+    protected $orderService;
+    protected $userService;
+
+    /**
+     * PenjualController constructor.
+     *
+     * @param \App\Services\ProductService $productService
+     * @param \App\Services\OrderService $orderService
+     * @param \App\Services\UserService $userService
+     */
+    public function __construct(
+        \App\Services\ProductService $productService,
+        \App\Services\OrderService $orderService,
+        \App\Services\UserService $userService
+    ) {
+        $this->productService = $productService;
+        $this->orderService = $orderService;
+        $this->userService = $userService;
+    }
+
     private function getStore()
     {
         return Auth::user()->store;
@@ -35,10 +56,10 @@ class PenjualController extends Controller
         $totalProducts = Product::where('store_id', $store->id)->count();
         $activeVouchers = Voucher::where('store_id', $store->id)->where('end_date', '>=', now())->count();
 
-        // 2. Chart Data: Sales Trend
+        // 2. Chart Data: Monthly Sales Trend
         $salesTrend = Order::where('store_id', $store->id)
             ->where('status', 'completed')
-            ->select(DB::raw('DATE(created_at) as date'), DB::raw('SUM(grand_total) as total'))
+            ->select(DB::raw("DATE_FORMAT(created_at, '%Y-%m') as date"), DB::raw('SUM(grand_total) as total'))
             ->groupBy('date')
             ->orderBy('date', 'asc')
             ->get();
@@ -78,183 +99,136 @@ class PenjualController extends Controller
     public function settingsForm()
     {
         $store = $this->getStore();
+        if ($store) {
+            $this->authorize('view', $store);
+        }
         return view('penjual.settings', compact('store'));
     }
 
-    public function updateSettings(Request $request)
+    public function updateSettings(\App\Http\Requests\StoreUpdateRequest $request)
     {
         $store = $this->getStore();
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'shipping_area' => 'nullable|string',
-            'logo' => 'nullable|image|max:2048',
-            'banner' => 'nullable|image|max:2048',
-            'hours' => 'required|array'
-        ]);
-
-        $data = [
-            'name' => $request->name,
-            'slug' => Str::slug($request->name),
-            'description' => $request->description,
-            'shipping_area' => $request->shipping_area,
-            'operational_hours' => $request->hours
-        ];
-
-        if ($request->hasFile('logo')) {
-            $logoPath = $request->file('logo')->store('stores/logos', 'public');
-            $data['logo'] = $logoPath;
+        if (!$store) {
+            return back()->with('error', 'Toko tidak ditemukan.');
         }
+        $this->authorize('update', $store);
 
-        if ($request->hasFile('banner')) {
-            $bannerPath = $request->file('banner')->store('stores/banners', 'public');
-            $data['banner'] = $bannerPath;
-        }
-
-        $store->update($data);
+        $this->userService->updateStoreSettings(
+            $store,
+            [
+                'name' => $request->name,
+                'description' => $request->description,
+                'shipping_area' => $request->shipping_area,
+                'hours' => $request->hours
+            ],
+            $request->file('logo'),
+            $request->file('banner')
+        );
 
         return back()->with('success', 'Profil toko berhasil diperbarui.');
     }
 
     // Product & Variant Management
-    public function products()
+    public function products(Request $request)
     {
         $store = $this->getStore();
-        $products = Product::where('store_id', $store->id)->with('category', 'variants')->paginate(10);
-        return view('penjual.products.index', compact('products'));
+        if ($store) {
+            $this->authorize('viewAny', Product::class);
+        }
+        
+        $query = Product::where('store_id', $store->id)->with('category', 'variants');
+
+        // Search
+        if ($request->filled('search')) {
+            $search = $request->input('search');
+            $query->where(function($q) use ($search) {
+                $q->where('name', 'like', '%' . $search . '%')
+                  ->orWhere('sku', 'like', '%' . $search . '%');
+            });
+        }
+
+        // Filtering by Category
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->input('category_id'));
+        }
+
+        // Filtering by Stock Status
+        if ($request->filled('stock_status')) {
+            $status = $request->input('stock_status');
+            if ($status === 'low') {
+                $query->whereColumn('stock', '<=', 'min_stock');
+            } elseif ($status === 'out') {
+                $query->where('stock', 0);
+            }
+        }
+
+        // Sorting
+        $sortBy = $request->input('sort_by', 'created_at');
+        $sortDir = $request->input('sort_dir', 'desc');
+        
+        $allowedSorts = ['name', 'price', 'stock', 'created_at'];
+        if (in_array($sortBy, $allowedSorts)) {
+            $query->orderBy($sortBy, $sortDir === 'asc' ? 'asc' : 'desc');
+        } else {
+            $query->orderBy('created_at', 'desc');
+        }
+
+        $products = $query->paginate(10)->withQueryString();
+        $categories = Category::all();
+
+        return view('penjual.products.index', compact('products', 'categories'));
     }
 
     public function createProductForm()
     {
+        $this->authorize('create', Product::class);
         $categories = Category::all();
         return view('penjual.products.create', compact('categories'));
     }
 
-    public function storeProduct(Request $request)
+    public function storeProduct(\App\Http\Requests\ProductStoreRequest $request)
     {
+        $this->authorize('create', Product::class);
         $store = $this->getStore();
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'category_id' => 'required|exists:categories,id',
-            'description' => 'nullable|string',
-            'price' => 'required|numeric|min:0',
-            'stock' => 'required|integer|min:0',
-            'discount' => 'nullable|numeric|min:0|max:100',
-            'image' => 'nullable|image|max:2048',
-            'variant_names' => 'nullable|array',
-            'variant_prices' => 'nullable|array',
-            'variant_stocks' => 'nullable|array',
-        ]);
 
-        $imagePath = null;
-        if ($request->hasFile('image')) {
-            $imagePath = $request->file('image')->store('products', 'public');
-        }
+        $data = $request->all();
+        $data['store_id'] = $store->id;
 
-        $product = Product::create([
-            'store_id' => $store->id,
-            'category_id' => $request->category_id,
-            'name' => $request->name,
-            'slug' => Str::slug($request->name) . '-' . time(),
-            'description' => $request->description,
-            'price' => $request->price,
-            'stock' => $request->stock,
-            'discount' => $request->discount ?? 0,
-            'image' => $imagePath
-        ]);
-
-        // Process variants if added
-        if ($request->filled('variant_names')) {
-            foreach ($request->variant_names as $index => $varName) {
-                if ($varName) {
-                    ProductVariant::create([
-                        'product_id' => $product->id,
-                        'name' => $varName,
-                        'additional_price' => $request->variant_prices[$index] ?? 0,
-                        'stock' => $request->variant_stocks[$index] ?? 0
-                    ]);
-                }
-            }
-        }
+        $this->productService->createProduct($data, $request->file('image'));
 
         return redirect()->route('penjual.products')->with('success', 'Produk berhasil ditambahkan.');
+    }
+
+    public function showProduct($id)
+    {
+        $store = $this->getStore();
+        $product = Product::where('store_id', $store->id)
+            ->with(['category', 'variants', 'stockMutations' => function($query) {
+                $query->orderBy('created_at', 'desc')->limit(10);
+            }])
+            ->findOrFail($id);
+
+        $this->authorize('view', $product);
+
+        return view('penjual.products.show', compact('product'));
     }
 
     public function editProductForm($id)
     {
         $store = $this->getStore();
         $product = Product::where('store_id', $store->id)->with('variants')->findOrFail($id);
+        $this->authorize('update', $product);
         $categories = Category::all();
         return view('penjual.products.edit', compact('product', 'categories'));
     }
 
-    public function updateProduct(Request $request, $id)
+    public function updateProduct(\App\Http\Requests\ProductUpdateRequest $request, $id)
     {
         $store = $this->getStore();
         $product = Product::where('store_id', $store->id)->findOrFail($id);
+        $this->authorize('update', $product);
 
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'category_id' => 'required|exists:categories,id',
-            'description' => 'nullable|string',
-            'price' => 'required|numeric|min:0',
-            'stock' => 'required|integer|min:0',
-            'discount' => 'nullable|numeric|min:0|max:100',
-            'image' => 'nullable|image|max:2048',
-            'variant_ids' => 'nullable|array',
-            'variant_names' => 'nullable|array',
-            'variant_prices' => 'nullable|array',
-            'variant_stocks' => 'nullable|array',
-            'new_variant_names' => 'nullable|array',
-            'new_variant_prices' => 'nullable|array',
-            'new_variant_stocks' => 'nullable|array',
-        ]);
-
-        $data = [
-            'category_id' => $request->category_id,
-            'name' => $request->name,
-            'description' => $request->description,
-            'price' => $request->price,
-            'stock' => $request->stock,
-            'discount' => $request->discount ?? 0
-        ];
-
-        if ($request->hasFile('image')) {
-            if ($product->image) {
-                Storage::disk('public')->delete($product->image);
-            }
-            $data['image'] = $request->file('image')->store('products', 'public');
-        }
-
-        $product->update($data);
-
-        // Update existing variants
-        if ($request->filled('variant_ids')) {
-            foreach ($request->variant_ids as $index => $varId) {
-                $variant = ProductVariant::where('product_id', $product->id)->find($varId);
-                if ($variant) {
-                    $variant->update([
-                        'name' => $request->variant_names[$index],
-                        'additional_price' => $request->variant_prices[$index] ?? 0,
-                        'stock' => $request->variant_stocks[$index] ?? 0
-                    ]);
-                }
-            }
-        }
-
-        // Add new variants
-        if ($request->filled('new_variant_names')) {
-            foreach ($request->new_variant_names as $index => $varName) {
-                if ($varName) {
-                    ProductVariant::create([
-                        'product_id' => $product->id,
-                        'name' => $varName,
-                        'additional_price' => $request->new_variant_prices[$index] ?? 0,
-                        'stock' => $request->new_variant_stocks[$index] ?? 0
-                    ]);
-                }
-            }
-        }
+        $this->productService->updateProduct($product, $request->all(), $request->file('image'));
 
         return redirect()->route('penjual.products')->with('success', 'Produk berhasil diperbarui.');
     }
@@ -263,10 +237,9 @@ class PenjualController extends Controller
     {
         $store = $this->getStore();
         $product = Product::where('store_id', $store->id)->findOrFail($id);
-        if ($product->image) {
-            Storage::disk('public')->delete($product->image);
-        }
-        $product->delete();
+        $this->authorize('delete', $product);
+
+        $this->productService->deleteProduct($product);
 
         return back()->with('success', 'Produk berhasil dihapus.');
     }
@@ -275,10 +248,9 @@ class PenjualController extends Controller
     {
         $variant = ProductVariant::findOrFail($id);
         $product = Product::findOrFail($variant->product_id);
-        if ($product->store_id !== $this->getStore()->id) {
-            return back()->with('error', 'Akses ditolak.');
-        }
-        $variant->delete();
+        $this->authorize('update', $product);
+
+        $this->productService->deleteVariant($variant);
         return back()->with('success', 'Varian produk berhasil dihapus.');
     }
 
@@ -302,19 +274,12 @@ class PenjualController extends Controller
         $store = $this->getStore();
         $order = Order::where('store_id', $store->id)->findOrFail($id);
 
-        if ($order->status === 'paid') {
-            $order->status = 'processed';
-            $order->save();
-
-            $order->trackings()->create([
-                'status' => 'processed',
-                'notes' => 'Pesanan sedang disiapkan dan dipacking oleh Penjual.'
-            ]);
-
+        try {
+            $this->orderService->processOrder($order);
             return back()->with('success', 'Status pesanan diperbarui menjadi diproses.');
+        } catch (\Exception $e) {
+            return back()->with('error', $e->getMessage());
         }
-
-        return back()->with('error', 'Status pesanan tidak dapat diubah.');
     }
 
     public function shipOrder(Request $request, $id)
@@ -323,61 +288,30 @@ class PenjualController extends Controller
         $order = Order::where('store_id', $store->id)->findOrFail($id);
         $request->validate(['receipt_number' => 'required|string']);
 
-        if ($order->status === 'processed') {
-            $order->status = 'shipping';
-            $order->shipping_receipt_number = $request->receipt_number;
-            $order->save();
-
-            $order->trackings()->create([
-                'status' => 'shipping',
-                'notes' => 'Pesanan telah dikirim via ' . $order->shipping_courier . ' dengan Nomor Resi: ' . $request->receipt_number
-            ]);
-
+        try {
+            $this->orderService->shipOrder($order, $request->receipt_number);
             return back()->with('success', 'Nomor resi pengiriman berhasil ditambahkan.');
+        } catch (\Exception $e) {
+            return back()->with('error', $e->getMessage());
         }
-
-        return back()->with('error', 'Status pesanan tidak dapat diubah.');
     }
 
     public function handleReturn(Request $request, $id)
     {
         $store = $this->getStore();
         $order = Order::where('store_id', $store->id)->findOrFail($id);
-        $return = $order->orderReturn;
 
         $request->validate([
             'action' => 'required|in:approved,rejected',
             'admin_notes' => 'nullable|string'
         ]);
 
-        if ($return && $return->status === 'pending') {
-            $return->update([
-                'status' => $request->action,
-                'admin_notes' => $request->admin_notes
-            ]);
-
-            if ($request->action === 'approved') {
-                $order->status = 'returned';
-                $order->save();
-
-                $order->trackings()->create([
-                    'status' => 'returned',
-                    'notes' => 'Permintaan pengembalian barang disetujui oleh Penjual. Catatan: ' . $request->admin_notes
-                ]);
-            } else {
-                $order->status = 'completed'; // status back to completed if return rejected
-                $order->save();
-
-                $order->trackings()->create([
-                    'status' => 'completed',
-                    'notes' => 'Permintaan retur ditolak oleh Penjual. Status pesanan dikembalikan menjadi selesai.'
-                ]);
-            }
-
+        try {
+            $this->orderService->handleReturnRequest($order, $request->action, $request->admin_notes);
             return back()->with('success', 'Status pengembalian barang berhasil diperbarui.');
+        } catch (\Exception $e) {
+            return back()->with('error', $e->getMessage());
         }
-
-        return back()->with('error', 'Permintaan retur tidak valid.');
     }
 
     // Voucher Management
@@ -423,5 +357,19 @@ class PenjualController extends Controller
         $voucher = Voucher::where('store_id', $store->id)->findOrFail($id);
         $voucher->delete();
         return back()->with('success', 'Voucher berhasil dihapus.');
+    }
+
+    /**
+     * Get JSON data for realtime KPI card updates.
+     */
+    public function kpiData()
+    {
+        $store = $this->getStore();
+        return response()->json([
+            'totalRevenue' => 'Rp ' . number_format(Order::where('store_id', $store->id)->where('status', 'completed')->sum('grand_total'), 0, ',', '.'),
+            'totalOrders' => number_format(Order::where('store_id', $store->id)->count(), 0, ',', '.'),
+            'totalProducts' => number_format(Product::where('store_id', $store->id)->count(), 0, ',', '.'),
+            'activeVouchers' => number_format(Voucher::where('store_id', $store->id)->where('end_date', '>=', now())->count(), 0, ',', '.'),
+        ]);
     }
 }

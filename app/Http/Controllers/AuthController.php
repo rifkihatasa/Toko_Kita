@@ -11,6 +11,18 @@ use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
+    protected $userService;
+
+    /**
+     * AuthController constructor.
+     *
+     * @param \App\Services\UserService $userService
+     */
+    public function __construct(\App\Services\UserService $userService)
+    {
+        $this->userService = $userService;
+    }
+
     public function showLogin()
     {
         if (Auth::check()) {
@@ -55,34 +67,8 @@ class AuthController extends Controller
             'address' => 'nullable|string',
         ]);
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-            'role' => $request->role,
-            'phone' => $request->phone,
-            'address' => $request->address,
-        ]);
-
-        // If registered as seller, automatically create a default store
-        if ($user->role === 'penjual') {
-            Store::create([
-                'user_id' => $user->id,
-                'name' => 'Toko ' . $user->name,
-                'slug' => Str::slug('Toko ' . $user->name) . '-' . time(),
-                'description' => 'Profil toko baru belum dikonfigurasi.',
-                'operational_hours' => [
-                    'senin' => '08:00 - 17:00',
-                    'selasa' => '08:00 - 17:00',
-                    'rabu' => '08:00 - 17:00',
-                    'kamis' => '08:00 - 17:00',
-                    'jumat' => '08:00 - 17:00',
-                    'sabtu' => '08:00 - 12:00',
-                    'minggu' => 'Tutup'
-                ],
-                'shipping_area' => 'Wilayah lokal'
-            ]);
-        }
+        // Delegate business logic and store creation to UserService transaction
+        $user = $this->userService->register($request->all());
 
         Auth::login($user);
 

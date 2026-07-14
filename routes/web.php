@@ -37,6 +37,18 @@ Route::middleware('auth')->group(function () {
         Route::get('/stock/excel', [ReportController::class, 'stockExcel'])->name('stock.excel');
         Route::get('/sales', [ReportController::class, 'salesExcel'])->name('sales');
         Route::get('/customers', [ReportController::class, 'customersExcel'])->name('customers');
+
+        // New Detailed Reports
+        Route::get('/products/pdf', [ReportController::class, 'productsPdf'])->name('products.pdf');
+        Route::get('/sales/pdf', [ReportController::class, 'salesPdf'])->name('sales.pdf');
+        Route::get('/payments/pdf', [ReportController::class, 'paymentsPdf'])->name('payments.pdf');
+        Route::get('/customers/pdf', [ReportController::class, 'customersPdf'])->name('customers.pdf');
+
+        Route::get('/sales/excel', [ReportController::class, 'salesExcel'])->name('sales.excel');
+        Route::get('/products/excel', [ReportController::class, 'productsExcel'])->name('products.excel');
+        Route::get('/customers/excel', [ReportController::class, 'customersExcel'])->name('customers.excel');
+        Route::get('/payments/excel', [ReportController::class, 'paymentsExcel'])->name('payments.excel');
+        Route::get('/orders/excel', [ReportController::class, 'ordersExcel'])->name('orders.excel');
     });
 
     // ==========================================
@@ -63,6 +75,7 @@ Route::middleware('auth')->group(function () {
     // ==========================================
     Route::middleware('role:penjual')->prefix('penjual')->name('penjual.')->group(function () {
         Route::get('/dashboard', [PenjualController::class, 'dashboard'])->name('dashboard');
+        Route::get('/kpi-data', [PenjualController::class, 'kpiData'])->name('kpi');
         
         // Settings
         Route::get('/settings', [PenjualController::class, 'settingsForm'])->name('settings');
@@ -72,6 +85,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/products', [PenjualController::class, 'products'])->name('products');
         Route::get('/products/create', [PenjualController::class, 'createProductForm'])->name('products.create');
         Route::post('/products/create', [PenjualController::class, 'storeProduct']);
+        Route::get('/products/{id}', [PenjualController::class, 'showProduct'])->name('products.show');
         Route::get('/products/{id}/edit', [PenjualController::class, 'editProductForm'])->name('products.edit');
         Route::post('/products/{id}/edit', [PenjualController::class, 'updateProduct']);
         Route::delete('/products/{id}', [PenjualController::class, 'deleteProduct'])->name('products.delete');
@@ -95,6 +109,8 @@ Route::middleware('auth')->group(function () {
     // ==========================================
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
+        Route::get('/kpi-data', [AdminController::class, 'kpiData'])->name('kpi');
+        Route::post('/run-scheduler', [AdminController::class, 'runScheduler'])->name('run-scheduler');
         
         // Review Moderation
         Route::get('/reviews', [AdminController::class, 'reviews'])->name('reviews');

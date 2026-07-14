@@ -5,55 +5,94 @@
 @section('content')
 <div style="margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
     <div>
-        <h1 style="font-size: 28px; font-weight: 800; margin-bottom: 5px;">Selamat Datang, Administrator</h1>
+        <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 5px; flex-wrap: wrap;">
+            <h1 style="font-size: 28px; font-weight: 800; margin: 0;">Selamat Datang, Administrator</h1>
+            <form action="{{ route('admin.run-scheduler') }}" method="POST" style="margin: 0; display: inline;">
+                @csrf
+                <button type="submit" class="btn btn-secondary btn-sm" style="border-radius: 8px; font-size: 11px; padding: 6px 12px; background: hsl(var(--primary)); color: white; border: none; cursor: pointer;" title="Jalankan platform scheduler sekarang">
+                    <i class="fa-solid fa-clock-rotate-left"></i> Jalankan Scheduler
+                </button>
+            </form>
+        </div>
         <p style="color: hsl(var(--text-secondary)); font-size: 15px;">Kelola platform Toko Kita, lakukan rekonsiliasi keuangan, moderate ulasan produk, dan analisis data UMKM secara menyeluruh.</p>
     </div>
     
     <!-- Platform-wide Exports -->
-    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-        <a href="{{ route('report.stock.pdf') }}" class="btn btn-secondary btn-sm" style="border-radius: 8px;">
-            <i class="fa-solid fa-file-pdf"></i> Stok (PDF)
-        </a>
-        <a href="{{ route('report.stock.excel') }}" class="btn btn-secondary btn-sm" style="border-radius: 8px;">
-            <i class="fa-solid fa-file-csv"></i> Stok (CSV)
-        </a>
-        <a href="{{ route('report.sales') }}" class="btn btn-secondary btn-sm" style="border-radius: 8px;">
-            <i class="fa-solid fa-money-bill-transfer"></i> Laporan Penjualan (CSV)
-        </a>
-        <a href="{{ route('report.customers') }}" class="btn btn-secondary btn-sm" style="border-radius: 8px;">
-            <i class="fa-solid fa-users"></i> Ekspor Customer (CSV)
-        </a>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+        <div style="font-weight: 700; font-size: 13px; color: hsl(var(--text-secondary)); text-transform: uppercase; margin-right: 5px;">
+            <i class="fa-solid fa-file-export"></i> Ekspor Laporan:
+        </div>
+        <!-- PDF Group -->
+        <div style="display: flex; gap: 6px;">
+            <a href="{{ route('report.products.pdf') }}" class="btn btn-primary btn-sm" style="border-radius: 8px; font-size: 11px; padding: 6px 10px; background: #dc2626; color: white;">
+                <i class="fa-solid fa-file-pdf"></i> Produk (PDF)
+            </a>
+            <a href="{{ route('report.sales.pdf') }}" class="btn btn-primary btn-sm" style="border-radius: 8px; font-size: 11px; padding: 6px 10px; background: #dc2626; color: white;">
+                <i class="fa-solid fa-file-pdf"></i> Penjualan (PDF)
+            </a>
+            <a href="{{ route('report.payments.pdf') }}" class="btn btn-primary btn-sm" style="border-radius: 8px; font-size: 11px; padding: 6px 10px; background: #dc2626; color: white;">
+                <i class="fa-solid fa-file-pdf"></i> Pembayaran (PDF)
+            </a>
+            <a href="{{ route('report.customers.pdf') }}" class="btn btn-primary btn-sm" style="border-radius: 8px; font-size: 11px; padding: 6px 10px; background: #dc2626; color: white;">
+                <i class="fa-solid fa-file-pdf"></i> Customer (PDF)
+            </a>
+        </div>
+        <!-- Excel Group -->
+        <div style="display: flex; gap: 6px;">
+            <a href="{{ route('report.products.excel') }}" class="btn btn-success btn-sm" style="border-radius: 8px; font-size: 11px; padding: 6px 10px; color: white;">
+                <i class="fa-solid fa-file-excel"></i> Produk (Excel)
+            </a>
+            <a href="{{ route('report.sales.excel') }}" class="btn btn-success btn-sm" style="border-radius: 8px; font-size: 11px; padding: 6px 10px; color: white;">
+                <i class="fa-solid fa-file-excel"></i> Penjualan (Excel)
+            </a>
+            <a href="{{ route('report.payments.excel') }}" class="btn btn-success btn-sm" style="border-radius: 8px; font-size: 11px; padding: 6px 10px; color: white;">
+                <i class="fa-solid fa-file-excel"></i> Pembayaran (Excel)
+            </a>
+            <a href="{{ route('report.customers.excel') }}" class="btn btn-success btn-sm" style="border-radius: 8px; font-size: 11px; padding: 6px 10px; color: white;">
+                <i class="fa-solid fa-file-excel"></i> Customer (Excel)
+            </a>
+            <a href="{{ route('report.orders.excel') }}" class="btn btn-success btn-sm" style="border-radius: 8px; font-size: 11px; padding: 6px 10px; color: white;">
+                <i class="fa-solid fa-file-excel"></i> Order (Excel)
+            </a>
+        </div>
     </div>
 </div>
 
 <!-- KPI Cards -->
-<div class="kpi-grid">
+<div class="kpi-grid" id="kpi-cards-container">
     <div class="kpi-card glass-panel" style="background: white;">
         <div class="kpi-icon primary"><i class="fa-solid fa-coins"></i></div>
         <div>
-            <div class="kpi-label">Total Omzet Platform</div>
-            <div class="kpi-value">Rp {{ number_format($totalOmzet, 0, ',', '.') }}</div>
+            <div class="kpi-label">Total Pendapatan</div>
+            <div class="kpi-value" id="kpi-omzet">Rp {{ number_format($totalOmzet, 0, ',', '.') }}</div>
         </div>
     </div>
     <div class="kpi-card glass-panel" style="background: white;">
         <div class="kpi-icon success"><i class="fa-solid fa-cart-shopping"></i></div>
         <div>
-            <div class="kpi-label">Total Pesanan</div>
-            <div class="kpi-value">{{ $totalOrders }}</div>
+            <div class="kpi-label">Total Order</div>
+            <div class="kpi-value" id="kpi-orders">{{ $totalOrders }}</div>
         </div>
     </div>
     <div class="kpi-card glass-panel" style="background: white;">
-        <div class="kpi-icon warning"><i class="fa-solid fa-user-tag"></i></div>
+        <div class="kpi-icon warning"><i class="fa-solid fa-box"></i></div>
         <div>
-            <div class="kpi-label">Pembeli Baru (30 Hari)</div>
-            <div class="kpi-value">{{ $newBuyers }}</div>
+            <div class="kpi-label">Total Produk</div>
+            <div class="kpi-value" id="kpi-products">{{ $totalProducts }}</div>
+        </div>
+    </div>
+    <div class="kpi-card glass-panel" style="background: white;">
+        <div class="kpi-icon info"><i class="fa-solid fa-users"></i></div>
+        <div>
+            <div class="kpi-label">Total Customer</div>
+            <div class="kpi-value" id="kpi-customers">{{ $totalCustomers }}</div>
         </div>
     </div>
     <div class="kpi-card glass-panel" style="background: white;">
         <div class="kpi-icon danger"><i class="fa-solid fa-shop"></i></div>
         <div>
-            <div class="kpi-label">Penjual Terdaftar</div>
-            <div class="kpi-value">{{ $totalSellers }}</div>
+            <div class="kpi-label">Total Seller</div>
+            <div class="kpi-value" id="kpi-sellers">{{ $totalSellers }}</div>
         </div>
     </div>
 </div>
@@ -62,7 +101,7 @@
 <div class="charts-grid">
     <!-- Chart 1: Sales Trend -->
     <div class="chart-card glass-panel" style="background: white;">
-        <h3 class="chart-title"><i class="fa-solid fa-chart-line" style="color: hsl(var(--primary));"></i> Tren Penjualan Harian (Rp)</h3>
+        <h3 class="chart-title"><i class="fa-solid fa-chart-line" style="color: hsl(var(--primary));"></i> Tren Penjualan Bulanan (Rp)</h3>
         <div style="height: 250px; position: relative;">
             <canvas id="salesTrendChart"></canvas>
         </div>
@@ -295,6 +334,24 @@
             }
         }
     });
+
+    // Realtime KPI card updates every 5 minutes (300000 ms)
+    setInterval(function() {
+        fetch('{{ route('admin.kpi') }}')
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('kpi-omzet').textContent = data.totalOmzet;
+                document.getElementById('kpi-orders').textContent = data.totalOrders;
+                document.getElementById('kpi-products').textContent = data.totalProducts;
+                document.getElementById('kpi-customers').textContent = data.totalCustomers;
+                document.getElementById('kpi-sellers').textContent = data.totalSellers;
+                
+                // Visual flash to indicate update
+                const kpiContainer = document.getElementById('kpi-cards-container');
+                kpiContainer.style.opacity = 0.5;
+                setTimeout(() => kpiContainer.style.opacity = 1, 300);
+            })
+            .catch(err => console.error('Gagal memuat data KPI:', err));
+    }, 300000);
 </script>
 @endpush
-@endsection

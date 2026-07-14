@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\User;
 use App\Models\Store;
+use App\Models\Product;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
@@ -14,17 +15,31 @@ use Carbon\Carbon;
 
 class AdminController extends Controller
 {
+    protected $paymentService;
+
+    /**
+     * AdminController constructor.
+     *
+     * @param \App\Services\PaymentService $paymentService
+     */
+    public function __construct(\App\Services\PaymentService $paymentService)
+    {
+        $this->paymentService = $paymentService;
+    }
+
     public function dashboard()
     {
         // 1. KPI Metrics
         $totalOmzet = Order::where('status', 'completed')->sum('grand_total');
         $totalOrders = Order::count();
-        $newBuyers = User::where('role', 'pembeli')->where('created_at', '>=', Carbon::now()->subDays(30))->count();
+        $totalProducts = Product::count();
+        $totalCustomers = User::where('role', 'pembeli')->count();
         $totalSellers = User::where('role', 'penjual')->count();
+        $newBuyers = User::where('role', 'pembeli')->where('created_at', '>=', Carbon::now()->subDays(30))->count();
 
-        // 2. Chart Data: Tren Penjualan (last 30 days completed orders)
+        // 2. Chart Data: Tren Penjualan Bulanan
         $salesTrend = Order::where('status', 'completed')
-            ->select(DB::raw('DATE(created_at) as date'), DB::raw('SUM(grand_total) as total'))
+            ->select(DB::raw("DATE_FORMAT(created_at, '%Y-%m') as date"), DB::raw('SUM(grand_total) as total'))
             ->groupBy('date')
             ->orderBy('date', 'asc')
             ->get();
@@ -39,8 +54,8 @@ class AdminController extends Controller
 
         // 4. Chart Data: Performa Penjual
         $sellerPerformance = Store::join('orders', 'stores.id', '=', 'orders.store_id')
-            ->leftJoin('reviews', 'products.id', '=', 'reviews.product_id')
             ->join('products', 'products.store_id', '=', 'stores.id')
+            ->leftJoin('reviews', 'products.id', '=', 'reviews.product_id')
             ->select(
                 'stores.name as store_name',
                 DB::raw('SUM(orders.grand_total) as total_revenue'),
@@ -67,8 +82,10 @@ class AdminController extends Controller
         return view('admin.dashboard', compact(
             'totalOmzet',
             'totalOrders',
-            'newBuyers',
+            'totalProducts',
+            'totalCustomers',
             'totalSellers',
+            'newBuyers',
             'salesTrend',
             'topProducts',
             'sellerPerformance',
@@ -76,6 +93,20 @@ class AdminController extends Controller
             'ratingAnalysis',
             'latestOrders'
         ));
+    }
+
+    /**
+     * Get JSON data for realtime KPI card updates.
+     */
+    public function kpiData()
+    {
+        return response()->json([
+            'totalOmzet' => 'Rp ' . number_format(Order::where('status', 'completed')->sum('grand_total'), 0, ',', '.'),
+            'totalOrders' => number_format(Order::count(), 0, ',', '.'),
+            'totalProducts' => number_format(Product::count(), 0, ',', '.'),
+            'totalCustomers' => number_format(User::where('role', 'pembeli')->count(), 0, ',', '.'),
+            'totalSellers' => number_format(User::where('role', 'penjual')->count(), 0, ',', '.'),
+        ]);
     }
 
     public function reviews()
@@ -87,6 +118,7 @@ class AdminController extends Controller
     public function moderateReview(Request $request, $id)
     {
         $review = Review::findOrFail($id);
+        $this->authorize('update', $review);
         $review->is_moderated = !$review->is_moderated;
         $review->moderated_by = auth()->id();
         $review->moderated_at = now();
@@ -98,6 +130,7 @@ class AdminController extends Controller
     public function deleteReview($id)
     {
         $review = Review::findOrFail($id);
+        $this->authorize('delete', $review);
         $review->delete();
 
         return back()->with('success', 'Ulasan berhasil dihapus.');
@@ -112,34 +145,35 @@ class AdminController extends Controller
     public function verifyPayment($id)
     {
         $payment = Payment::findOrFail($id);
-        $payment->status = 'verified';
-        $payment->verified_by = auth()->id();
-        $payment->reconciled_at = now();
-        $payment->save();
+        $this->authorize('update', $payment);
 
-        // Update the corresponding order status to paid
-        $order = $payment->order;
-        if ($order->status === 'pending') {
-            $order->status = 'paid';
-            $order->save();
-
-            // Add order tracking timeline
-            $order->trackings()->create([
-                'status' => 'paid',
-                'notes' => 'Pembayaran Anda telah diverifikasi oleh Admin. Pesanan siap diteruskan ke Penjual.'
-            ]);
+        try {
+            $this->paymentService->verifyPayment($payment, auth()->id());
+            return back()->with('success', 'Pembayaran berhasil diverifikasi dan direkonsiliasi.');
+        } catch (\Exception $e) {
+            return back()->with('error', $e->getMessage());
         }
-
-        return back()->with('success', 'Pembayaran berhasil diverifikasi dan direkonsiliasi.');
     }
 
     public function rejectPayment($id)
     {
         $payment = Payment::findOrFail($id);
-        $payment->status = 'rejected';
-        $payment->verified_by = auth()->id();
-        $payment->save();
+        $this->authorize('update', $payment);
 
-        return back()->with('success', 'Pembayaran ditolak.');
+        try {
+            $this->paymentService->rejectPayment($payment, auth()->id());
+            return back()->with('success', 'Pembayaran ditolak.');
+        } catch (\Exception $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
+    /**
+     * Run scheduler Artisan command from dashboard button.
+     */
+    public function runScheduler()
+    {
+        \Illuminate\Support\Facades\Artisan::call('platform:scheduler');
+        return back()->with('success', 'Scheduler platform berhasil dijalankan!');
     }
 }

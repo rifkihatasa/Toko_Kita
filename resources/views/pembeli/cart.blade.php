@@ -50,7 +50,11 @@
                                                     </div>
                                                 @endif
                                                 <div>
-                                                    <a href="{{ route('pembeli.product.show', Str::slug($item['name'])) }}" style="font-weight: 700; color: hsl(var(--text-primary));">{{ $item['name'] }}</a>
+                                                    @if(isset($item['slug']))
+                                                        <a href="{{ route('pembeli.product.show', $item['slug']) }}" style="font-weight: 700; color: hsl(var(--text-primary));">{{ $item['name'] }}</a>
+                                                    @else
+                                                        <span style="font-weight: 700; color: hsl(var(--text-primary));">{{ $item['name'] }}</span>
+                                                    @endif
                                                     @if($item['variant_name'])
                                                         <div style="font-size: 12px; color: hsl(var(--primary)); font-weight: 600; margin-top: 3px;">
                                                             Varian: {{ $item['variant_name'] }}

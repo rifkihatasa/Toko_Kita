@@ -83,8 +83,6 @@
         </form>
     </div>
 </div>
-@endsection
-
 @push('scripts')
 <script>
     let variantCount = 0;
@@ -93,7 +91,7 @@
         variantCount++;
         const container = document.getElementById('variants-container');
         
-        // Hide base stock wrapper as variants are active
+        // Reset base stock to 0 since variants will manage stock
         document.getElementById('stock').value = 0;
         
         const row = document.createElement('div');

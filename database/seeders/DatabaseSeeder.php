@@ -20,6 +20,7 @@ use App\Models\Payment;
 use App\Models\Review;
 use App\Models\Courier;
 use App\Models\SalesSummary;
+use App\Models\Wishlist;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Carbon\Carbon;

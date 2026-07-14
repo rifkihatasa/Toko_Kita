@@ -306,6 +306,7 @@ button, input, select, textarea {
 .kpi-icon.success { background: rgba(16, 185, 129, 0.1); color: hsl(var(--success)); }
 .kpi-icon.warning { background: rgba(245, 158, 11, 0.1); color: hsl(var(--warning)); }
 .kpi-icon.danger { background: rgba(239, 68, 68, 0.1); color: hsl(var(--danger)); }
+.kpi-icon.info { background: rgba(14, 165, 233, 0.1); color: #0284c7; }
 
 .kpi-value {
     font-family: var(--font-heading);

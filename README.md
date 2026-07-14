@@ -1,66 +1,120 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Toko Kita - Platform E-Commerce UMKM
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Toko Kita adalah aplikasi web e-commerce berbasis **Laravel 10** yang dirancang khusus untuk mendukung pertumbuhan UMKM (Usaha Mikro, Kecil, dan Menengah). Sistem ini mendukung integrasi multi-toko (multi-seller) dan dilengkapi dengan arsitektur modern (Service Layer), dashboard analitik (Chart.js), ekspor laporan (PDF & Excel), serta sistem otomasi (Laravel Scheduler).
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## 🚀 Fitur Utama
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+### 1. Sistem Multi-Role & Profil Toko
+- **Admin**: Mengelola seluruh platform, memoderasi ulasan produk, memverifikasi bukti pembayaran (rekonsiliasi finansial), serta memantau data analitik platform.
+- **Penjual (Seller)**: Mengelola katalog produk, harga diskon, variasi produk (warna, ukuran, dll.), melacak stok (mutasi stok masuk/keluar), memproses orderan, mengonfigurasi voucher belanja, dan memantau performa toko.
+- **Pembeli (Buyer)**: Menjelajahi katalog produk, menambahkan barang ke keranjang belanja, checkout produk (otomatis terbagi per toko), melakukan pembayaran, melacak pengiriman via timeline real-time, serta mengajukan ulasan produk dan retur barang.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### 2. Service Layer (Logika Bisnis Terpisah)
+Seluruh logika bisnis pada controller dipisahkan ke dalam layer **Service** (`app/Services/`) untuk menjaga clean code, modularitas, serta kemudahan unit testing:
+- `UserService`: Mengelola registrasi user serta profil toko.
+- `ProductService`: Mengelola siklus hidup produk, variasi, dan pencatatan mutasi stok.
+- `OrderService`: Menangani transaksi pembelian (checkout dengan row locks `lockForUpdate()`), status pesanan, dan siklus retur.
+- `PaymentService`: Mengelola unggahan bukti pembayaran, verifikasi status pembayaran, serta rekonsiliasi finansial.
+- `ReportService`: Menangani kompilasi data dan ekspor file PDF/Excel.
 
-## Learning Laravel
+### 3. Ekspor Laporan Profesional
+- **PDF (barryvdh/laravel-dompdf)**: 
+  - Invoice Pembelian
+  - Surat Jalan Pengiriman
+  - Laporan Stok Produk
+  - Laporan Detail Penjualan
+  - Laporan Pembayaran (Reconciliation)
+  - Laporan Registrasi Customer
+- **Excel (maatwebsite/excel)**:
+  - Rekap Produk Aktif
+  - Rekap Detail Penjualan
+  - Rekap Customer & Pembeli
+  - Rekap Pembayaran
+  - Rekap Orders (Transaksi)
+  - *Semua ekspor Excel dikonfigurasi dengan auto width, heading custom style, serta formatting nominal harga.*
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+### 4. Dashboard & KPI Realtime
+- **Analitik Chart.js**: Menampilkan Grafik Penjualan Bulanan, Bagan Alur Status Pesanan, Produk Terlaris (Top 5 Qty), Performa Penjual, dan Analisis Rating.
+- **KPI Real-Time**: Kartu metrics utama (Pendapatan, Order, Produk, Customer, Seller) yang diperbarui secara otomatis setiap **5 menit** menggunakan AJAX polling.
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+### 5. Laravel Scheduler (Otomasi)
+Artisan command `platform:scheduler` berjalan di background untuk:
+- Mengompilasi dan meng-update rekap penjualan harian (`sales_summaries`).
+- Mengompilasi data penjualan bulanan (`monthly_sales_summaries`).
+- Memperbarui tabel analitik produk terlaris (`product_sales_stats`).
+- Memperbarui metrics performa penjual (`seller_performance_stats`).
+- Meng-update data voucher belanja (`voucher_usage_stats`).
+- Membersihkan cache aplikasi (`Cache::flush()`).
+- Mencatat log aktivitas scheduler ke file log.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-## Laravel Sponsors
+## 🛠️ Tech Stack & Dependencies
+- **Core**: Laravel v10.x, PHP v8.1+
+- **Styling**: Vanilla CSS (HSL Themes & Glassmorphism UI)
+- **Database**: MySQL / MariaDB
+- **Libraries**:
+  - `barryvdh/laravel-dompdf` (PDF Generation)
+  - `maatwebsite/excel` (Excel Generation & Styling)
+  - `Chart.js` via CDN (Data Visualization)
+- **Testing**: Playwright (E2E Integration Testing)
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+---
 
-### Premium Partners
+## ⚙️ Cara Instalasi & Menjalankan Aplikasi
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+### 1. Clone Project & Install Dependensi
+```bash
+# Clone repository
+git clone https://github.com/username/Toko_Kita.git
+cd Toko_Kita
 
-## Contributing
+# Install dependensi PHP
+composer install
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+# Install dependensi JS (jika diperlukan untuk Playwright)
+npm install
+```
 
-## Code of Conduct
+### 2. Konfigurasi Environment & Key
+Salin file `.env.example` ke `.env` dan konfigurasikan koneksi database Anda (MySQL):
+```bash
+cp .env.example .env
+php artisan key:generate
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### 3. Migrasi & Seeding Database
+```bash
+# Jalankan migrasi dan seeder awal
+php artisan migrate:fresh --seed
+```
 
-## Security Vulnerabilities
+### 4. Link Storage & Jalankan Aplikasi
+```bash
+# Hubungkan storage symlink untuk aset gambar produk/bukti transfer
+php artisan storage:link
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+# Jalankan server lokal
+php artisan serve
+```
+Aplikasi sekarang dapat diakses melalui `http://127.0.0.1:8000`.
 
-## License
+---
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## 📅 Uji Coba Scheduler
+Anda dapat memicu scheduler secara manual via Artisan command:
+```bash
+php artisan platform:scheduler
+```
+
+---
+
+## 🧪 Pengujian E2E (Playwright)
+Untuk menjalankan seluruh pengujian integrasi otomatis:
+```bash
+# Jalankan semua test (Chromium Headless)
+npx playwright test
+```
+Pengujian mencakup skenario otentikasi role, CRUD produk penjual, alur transaksi pembeli, visualisasi dashboard, unduhan PDF/Excel, dan tombol scheduler admin.

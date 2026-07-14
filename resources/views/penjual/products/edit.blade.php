@@ -110,8 +110,6 @@
         @endif
     </div>
 </div>
-@endsection
-
 @push('scripts')
 <script>
     let variantCount = 0;

@@ -15,9 +15,24 @@ use App\Models\Review;
 use App\Models\OrderReturn;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Str;
 
 class PembeliController extends Controller
 {
+    protected $orderService;
+    protected $paymentService;
+
+    /**
+     * PembeliController constructor.
+     *
+     * @param \App\Services\OrderService $orderService
+     * @param \App\Services\PaymentService $paymentService
+     */
+    public function __construct(\App\Services\OrderService $orderService, \App\Services\PaymentService $paymentService)
+    {
+        $this->orderService = $orderService;
+        $this->paymentService = $paymentService;
+    }
     // Product Catalog
     public function index(Request $request)
     {
@@ -54,13 +69,8 @@ class PembeliController extends Controller
         return view('pembeli.cart', compact('cart', 'couriers'));
     }
 
-    public function addToCart(Request $request)
+    public function addToCart(\App\Http\Requests\CartStoreRequest $request)
     {
-        $request->validate([
-            'product_id' => 'required|exists:products,id',
-            'variant_id' => 'nullable|exists:product_variants,id',
-            'quantity' => 'required|integer|min:1'
-        ]);
 
         $product = Product::findOrFail($request->product_id);
         $variant = null;
@@ -85,6 +95,7 @@ class PembeliController extends Controller
             $cart[$cartKey] = [
                 'product_id' => $product->id,
                 'name' => $product->name,
+                'slug' => $product->slug,
                 'variant_id' => $request->variant_id,
                 'variant_name' => $variant ? $variant->name : null,
                 'quantity' => $request->quantity,
@@ -142,102 +153,13 @@ class PembeliController extends Controller
             'voucher_code' => 'nullable|string'
         ]);
 
-        // Group cart items by store. To keep this simple and standard for transactional integrity,
-        // we'll checkout the cart. If there are items from different stores, we will create one order per store.
-        // This is the standard correct design for e-commerce multi-store checkout!
-        $groupedCart = [];
-        foreach ($cart as $key => $item) {
-            $groupedCart[$item['store_id']][] = $item;
+        try {
+            $this->orderService->checkout($cart, $request->all());
+            Session::forget('cart');
+            return redirect()->route('pembeli.dashboard')->with('success', 'Checkout berhasil! Silakan lakukan pembayaran untuk pesanan Anda.');
+        } catch (\Exception $e) {
+            return redirect()->route('pembeli.cart')->with('error', $e->getMessage());
         }
-
-        $courier = Courier::where('code', $request->shipping_courier)->first();
-        $voucher = null;
-        if ($request->voucher_code) {
-            $voucher = Voucher::where('code', strtoupper($request->voucher_code))
-                ->where('start_date', '<=', now())
-                ->where('end_date', '>=', now())
-                ->where('quota', '>', 0)
-                ->first();
-        }
-
-        $createdOrders = [];
-
-        foreach ($groupedCart as $storeId => $items) {
-            $totalAmount = 0;
-            foreach ($items as $item) {
-                $totalAmount += $item['price'] * $item['quantity'];
-            }
-
-            // Calculate voucher discount if valid for this store or platform-wide
-            $discount = 0;
-            if ($voucher) {
-                if ($voucher->store_id === null || $voucher->store_id == $storeId) {
-                    if ($totalAmount >= $voucher->min_spend) {
-                        if ($voucher->discount_type === 'fixed') {
-                            $discount = $voucher->discount_value;
-                        } else {
-                            $discount = $totalAmount * ($voucher->discount_value / 100);
-                            if ($voucher->max_discount && $discount > $voucher->max_discount) {
-                                $discount = $voucher->max_discount;
-                            }
-                        }
-                        // Decrement voucher quota
-                        $voucher->decrement('quota');
-                    }
-                }
-            }
-
-            $shippingCost = $courier->base_rate; // Simple flat rate per store order
-            $grandTotal = ($totalAmount - $discount) + $shippingCost;
-
-            $invoice = 'INV-' . date('Ymd') . '-' . strtoupper(Str::random(5));
-
-            $order = Order::create([
-                'buyer_id' => Auth::id(),
-                'store_id' => $storeId,
-                'invoice_number' => $invoice,
-                'total_amount' => $totalAmount,
-                'discount_amount' => $discount,
-                'shipping_cost' => $shippingCost,
-                'grand_total' => $grandTotal,
-                'status' => 'pending',
-                'shipping_address' => Auth::user()->name . ', ' . $request->shipping_address . ' (' . (Auth::user()->phone ?? '-') . ')',
-                'shipping_courier' => $request->shipping_courier,
-                'notes' => $request->notes
-            ]);
-
-            foreach ($items as $item) {
-                OrderItem::create([
-                    'order_id' => $order->id,
-                    'product_id' => $item['product_id'],
-                    'variant_id' => $item['variant_id'],
-                    'quantity' => $item['quantity'],
-                    'price' => $item['price'],
-                    'subtotal' => $item['price'] * $item['quantity']
-                ]);
-
-                // Deduct stock
-                if ($item['variant_id']) {
-                    $variant = ProductVariant::find($item['variant_id']);
-                    $variant->decrement('stock', $item['quantity']);
-                } else {
-                    $product = Product::find($item['product_id']);
-                    $product->decrement('stock', $item['quantity']);
-                }
-            }
-
-            $order->trackings()->create([
-                'status' => 'pending',
-                'notes' => 'Pesanan berhasil dibuat. Menunggu pembayaran dari pembeli.'
-            ]);
-
-            $createdOrders[] = $order;
-        }
-
-        // Clear cart
-        Session::forget('cart');
-
-        return redirect()->route('pembeli.dashboard')->with('success', 'Checkout berhasil! Silakan lakukan pembayaran untuk pesanan Anda.');
     }
 
     // Buyer Dashboard & Orders history
@@ -254,29 +176,11 @@ class PembeliController extends Controller
     }
 
     // Payment proof upload
-    public function uploadPayment(Request $request, $id)
+    public function uploadPayment(\App\Http\Requests\PaymentStoreRequest $request, $id)
     {
         $order = Order::where('buyer_id', Auth::id())->findOrFail($id);
-        $request->validate([
-            'payment_method' => 'required|string',
-            'amount' => 'required|numeric|min:0',
-            'payment_proof' => 'required|image|max:2048'
-        ]);
 
-        $proofPath = $request->file('payment_proof')->store('payments', 'public');
-
-        Payment::create([
-            'order_id' => $order->id,
-            'payment_method' => $request->payment_method,
-            'amount' => $request->amount,
-            'payment_proof' => $proofPath,
-            'status' => 'pending'
-        ]);
-
-        $order->trackings()->create([
-            'status' => 'pending',
-            'notes' => 'Bukti pembayaran telah diunggah oleh pembeli. Menunggu konfirmasi penjual/admin.'
-        ]);
+        $this->paymentService->uploadPaymentProof($order, $request->all(), $request->file('payment_proof'));
 
         return back()->with('success', 'Bukti pembayaran berhasil diunggah. Kami akan segera memverifikasinya.');
     }
@@ -285,29 +189,17 @@ class PembeliController extends Controller
     public function completeOrder($id)
     {
         $order = Order::where('buyer_id', Auth::id())->findOrFail($id);
-        if ($order->status === 'shipping') {
-            $order->status = 'completed';
-            $order->save();
-
-            $order->trackings()->create([
-                'status' => 'completed',
-                'notes' => 'Pesanan telah diterima oleh pembeli. Transaksi selesai.'
-            ]);
-
+        try {
+            $this->orderService->completeOrder($order);
             return back()->with('success', 'Pesanan selesai. Terima kasih telah berbelanja!');
+        } catch (\Exception $e) {
+            return back()->with('error', $e->getMessage());
         }
-        return back()->with('error', 'Status pesanan tidak valid.');
     }
 
     // Review Submit
-    public function submitReview(Request $request)
+    public function submitReview(\App\Http\Requests\ReviewStoreRequest $request)
     {
-        $request->validate([
-            'order_item_id' => 'required|exists:order_items,id',
-            'rating' => 'required|integer|min:1|max:5',
-            'comment' => 'nullable|string'
-        ]);
-
         $item = OrderItem::with('order')->findOrFail($request->order_item_id);
 
         if ($item->order->buyer_id !== Auth::id() || $item->order->status !== 'completed') {
@@ -333,38 +225,14 @@ class PembeliController extends Controller
     }
 
     // Return Request
-    public function submitReturn(Request $request, $id)
+    public function submitReturn(\App\Http\Requests\OrderReturnStoreRequest $request, $id)
     {
         $order = Order::where('buyer_id', Auth::id())->findOrFail($id);
-        if ($order->status !== 'completed') {
-            return back()->with('error', 'Retur hanya bisa diajukan untuk pesanan yang sudah selesai.');
+        try {
+            $this->orderService->createReturnRequest($order, $request->reason, $request->file('photo'));
+            return back()->with('success', 'Pengajuan retur berhasil dikirim. Menunggu tanggapan dari penjual.');
+        } catch (\Exception $e) {
+            return back()->with('error', $e->getMessage());
         }
-
-        $request->validate([
-            'reason' => 'required|string',
-            'photo' => 'nullable|image|max:2048'
-        ]);
-
-        $photoPath = null;
-        if ($request->hasFile('photo')) {
-            $photoPath = $request->file('photo')->store('returns', 'public');
-        }
-
-        OrderReturn::create([
-            'order_id' => $order->id,
-            'reason' => $request->reason,
-            'photo' => $photoPath,
-            'status' => 'pending'
-        ]);
-
-        $order->status = 'returned';
-        $order->save();
-
-        $order->trackings()->create([
-            'status' => 'returned',
-            'notes' => 'Pembeli mengajukan retur barang dengan alasan: ' . $request->reason
-        ]);
-
-        return back()->with('success', 'Pengajuan retur berhasil dikirim. Menunggu tanggapan dari penjual.');
     }
 }
