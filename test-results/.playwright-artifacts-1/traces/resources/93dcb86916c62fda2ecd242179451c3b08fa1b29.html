@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rekonsiliasi Pembayaran - Toko Kita</title>
+    
+    <!-- CSS Stylesheet -->
+    <link rel="stylesheet" href="http://127.0.0.1:8000/css/style.css">
+    
+    <!-- Material Icons & FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js CDN for visual reports -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    </head>
+<body>
+
+                        <!-- Admin / Penjual Layout with Sidebar -->
+            <div class="app-container">
+                <aside class="sidebar">
+                    <div>
+                        <div class="sidebar-logo">
+                            <i class="fa-solid sacred-icon fa-bag-shopping"></i>
+                            <span>Toko Kita</span>
+                        </div>
+                        
+                        <ul class="sidebar-menu">
+                                                            <!-- Admin Menu -->
+                                <li class="sidebar-item ">
+                                    <a href="http://127.0.0.1:8000/admin/dashboard">
+                                        <i class="fa-solid fa-chart-line"></i> Dashboard
+                                    </a>
+                                </li>
+                                <li class="sidebar-item active">
+                                    <a href="http://127.0.0.1:8000/admin/payments">
+                                        <i class="fa-solid fa-receipt"></i> Rekonsiliasi
+                                    </a>
+                                </li>
+                                <li class="sidebar-item ">
+                                    <a href="http://127.0.0.1:8000/admin/reviews">
+                                        <i class="fa-solid fa-comment-medical"></i> Moderasi Ulasan
+                                    </a>
+                                </li>
+                                                    </ul>
+                    </div>
+                    
+                    <div class="sidebar-footer">
+                        <div style="font-size: 13px; color: #cbd5e1; margin-bottom: 8px;">
+                            <i class="fa-solid fa-user-circle"></i> Admin TokoKita 
+                            <span style="font-size: 11px; background: rgba(255,255,255,0.2); padding: 2px 6px; border-radius: 10px; margin-left: 5px;">ADMIN</span>
+                        </div>
+                        
+                        <form action="http://127.0.0.1:8000/logout" method="POST">
+                            <input type="hidden" name="_token" value="mESibUdGiqxE2oiNnjxT2xZspYxPGlUeRkHy8J4v" autocomplete="off">                            <button type="submit" class="btn btn-danger btn-sm" style="width: 100%; justify-content: center;">
+                                <i class="fa-solid fa-right-from-bracket"></i> Logout
+                            </button>
+                        </form>
+                    </div>
+                </aside>
+                
+                <main class="main-content">
+                                            <div class="alert alert-success">
+                            <i class="fa-solid fa-circle-check"></i>
+                            <div>Pembayaran berhasil diverifikasi dan direkonsiliasi.</div>
+                        </div>
+                                        
+                                        
+                    <div style="margin-bottom: 30px;">
+    <h1 style="font-size: 28px; font-weight: 800; margin-bottom: 5px;"><i class="fa-solid fa-money-check-dollar"></i> Rekonsiliasi Pembayaran Bank</h1>
+    <p style="color: hsl(var(--text-secondary)); font-size: 15px;">Daftar transfer masuk yang dikirim pembeli. Verifikasi gambar bukti transfer untuk mengonfirmasi pembayaran pesanan.</p>
+</div>
+
+<div class="glass-panel" style="background: white; padding: 30px; border-radius: var(--radius-lg); border: 1px solid hsl(var(--border));">
+    <div class="table-responsive">
+        <table class="table" style="vertical-align: middle;">
+            <thead>
+                <tr>
+                    <th>Invoice</th>
+                    <th>Pembeli</th>
+                    <th>Toko Tujuan</th>
+                    <th>Nominal Invoice</th>
+                    <th>Metode Transfer</th>
+                    <th>Bukti Transfer</th>
+                    <th>Status Verifikasi</th>
+                    <th style="width: 180px; text-align: center;">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                                    <tr>
+                        <td>
+                            <strong style="color: hsl(var(--primary)); font-size: 15px;">INV-20260714-TUV54</strong>
+                            <div style="font-size: 11px; color: hsl(var(--text-secondary)); margin-top: 3px;">Tanggal: 2026-07-14 14:05</div>
+                        </td>
+                        <td>
+                            <strong style="color: hsl(var(--text-primary));">Adi Nugroho</strong>
+                            <div style="font-size: 12px; color: hsl(var(--text-secondary)); margin-top: 3px;">adi@buyer.com</div>
+                        </td>
+                        <td>
+                            <span style="font-weight: 600;"><i class="fa-solid fa-store"></i> Budi Jaya Elektronik</span>
+                        </td>
+                        <td>
+                            <strong style="color: hsl(var(--text-primary));">Rp 232.000</strong>
+                        </td>
+                        <td>
+                            <strong>Transfer Bank Mandiri</strong>
+                        </td>
+                        <td>
+                                                            <a href="http://127.0.0.1:8000/storage/payments/U0EZS4wPPq0HJSyfqxPcGpqchK7kw1M3EguCfEJ1.png" target="_blank" style="display: inline-flex; align-items: center; gap: 5px; font-weight: 700;">
+                                    <i class="fa-solid fa-image"></i> Lihat Bukti
+                                </a>
+                                                    </td>
+                        <td>
+                                                            <span class="badge badge-completed" style="background: rgba(16, 185, 129, 0.15); color: hsl(var(--success));">Diverifikasi</span>
+                                <div style="font-size: 11px; color: hsl(var(--text-secondary)); margin-top: 3px;">Recon: 14 Jul 26 14:05</div>
+                                                    </td>
+                        <td style="text-align: center;">
+                                                            <span style="font-size: 13px; color: hsl(var(--text-secondary)); font-style: italic; font-weight: 500;">Oleh: Admin TokoKita</span>
+                                                    </td>
+                    </tr>
+                                    <tr>
+                        <td>
+                            <strong style="color: hsl(var(--primary)); font-size: 15px;">INV-20260714-GYYY8</strong>
+                            <div style="font-size: 11px; color: hsl(var(--text-secondary)); margin-top: 3px;">Tanggal: 2026-07-14 14:04</div>
+                        </td>
+                        <td>
+                            <strong style="color: hsl(var(--text-primary));">Adi Nugroho</strong>
+                            <div style="font-size: 12px; color: hsl(var(--text-secondary)); margin-top: 3px;">adi@buyer.com</div>
+                        </td>
+                        <td>
+                            <span style="font-weight: 600;"><i class="fa-solid fa-store"></i> Budi Jaya Elektronik</span>
+                        </td>
+                        <td>
+                            <strong style="color: hsl(var(--text-primary));">Rp 232.000</strong>
+                        </td>
+                        <td>
+                            <strong>Transfer Bank Mandiri</strong>
+                        </td>
+                        <td>
+                                                            <a href="http://127.0.0.1:8000/storage/payments/1rYFJXoB08aGwNVLnxMNZIWle4PxktRS2CtXSo6f.png" target="_blank" style="display: inline-flex; align-items: center; gap: 5px; font-weight: 700;">
+                                    <i class="fa-solid fa-image"></i> Lihat Bukti
+                                </a>
+                                                    </td>
+                        <td>
+                                                            <span class="badge badge-completed" style="background: rgba(16, 185, 129, 0.15); color: hsl(var(--success));">Diverifikasi</span>
+                                <div style="font-size: 11px; color: hsl(var(--text-secondary)); margin-top: 3px;">Recon: 14 Jul 26 14:04</div>
+                                                    </td>
+                        <td style="text-align: center;">
+                                                            <span style="font-size: 13px; color: hsl(var(--text-secondary)); font-style: italic; font-weight: 500;">Oleh: Admin TokoKita</span>
+                                                    </td>
+                    </tr>
+                                    <tr>
+                        <td>
+                            <strong style="color: hsl(var(--primary)); font-size: 15px;">INV-20260714-0020</strong>
+                            <div style="font-size: 11px; color: hsl(var(--text-secondary)); margin-top: 3px;">Tanggal: 2026-07-14 04:23</div>
+                        </td>
+                        <td>
+                            <strong style="color: hsl(var(--text-primary));">Susi Susanti</strong>
+                            <div style="font-size: 12px; color: hsl(var(--text-secondary)); margin-top: 3px;">susi@buyer.com</div>
+                        </td>
+                        <td>
+                            <span style="font-weight: 600;"><i class="fa-solid fa-store"></i> Warung Organik Bu Siti</span>
+                        </td>
+                        <td>
+                            <strong style="color: hsl(var(--text-primary));">Rp 284.800</strong>
+                        </td>
+                        <td>
+                            <strong>Virtual Account BNI</strong>
+                        </td>
+                        <td>
+                                                            <a href="http://127.0.0.1:8000/storage/proofs/proof_20.jpg" target="_blank" style="display: inline-flex; align-items: center; gap: 5px; font-weight: 700;">
+                                    <i class="fa-solid fa-image"></i> Lihat Bukti
+                                </a>
+                                                    </td>
+                        <td>
+                                                            <span class="badge badge-completed" style="background: rgba(16, 185, 129, 0.15); color: hsl(var(--success));">Diverifikasi</span>
+                                <div style="font-size: 11px; color: hsl(var(--text-secondary)); margin-top: 3px;">Recon: 14 Jul 26 04:49</div>
+                                                    </td>
+                        <td style="text-align: center;">
+                                                            <span style="font-size: 13px; color: hsl(var(--text-secondary)); font-style: italic; font-weight: 500;">Oleh: Siti Aminah</span>
+                                                    </td>
+                    </tr>
+                                    <tr>
+                        <td>
+                            <strong style="color: hsl(var(--primary)); font-size: 15px;">INV-20260713-0077</strong>
+                            <div style="font-size: 11px; color: hsl(var(--text-secondary)); margin-top: 3px;">Tanggal: 2026-07-13 15:19</div>
+                        </td>
+                        <td>
+                            <strong style="color: hsl(var(--text-primary));">Adi Nugroho</strong>
+                            <div style="font-size: 12px; color: hsl(var(--text-secondary)); margin-top: 3px;">adi@buyer.com</div>
+                        </td>
+                        <td>
+                            <span style="font-weight: 600;"><i class="fa-solid fa-store"></i> Budi Jaya Elektronik</span>
+                        </td>
+                        <td>
+                            <strong style="color: hsl(var(--text-primary));">Rp 434.000</strong>
+                        </td>
+                        <td>
+                            <strong>Transfer Bank Mandiri</strong>
+                        </td>
+                        <td>
+                                                            <a href="http://127.0.0.1:8000/storage/proofs/proof_77.jpg" target="_blank" style="display: inline-flex; align-items: center; gap: 5px; font-weight: 700;">
+                                    <i class="fa-solid fa-image"></i> Lihat Bukti
+                                </a>
+                                                    </td>
+                        <td>
+                                                            <span class="badge badge-completed" style="background: rgba(16, 185, 129, 0.15); color: hsl(var(--success));">Diverifikasi</span>
+                                <div style="font-size: 11px; color: hsl(var(--text-secondary)); margin-top: 3px;">Recon: 13 Jul 26 15:33</div>
+                                                    </td>
+                        <td style="text-align: center;">
+                                                            <span style="font-size: 13px; color: hsl(var(--text-secondary)); font-style: italic; font-weight: 500;">Oleh: Budi Setiawan</span>
+                                                    </td>
+                    </tr>
+                                    <tr>
+                        <td>
+                            <strong style="color: hsl(var(--primary)); font-size: 15px;">INV-20260713-0014</strong>
+                            <div style="font-size: 11px; color: hsl(var(--text-secondary)); margin-top: 3px;">Tanggal: 2026-07-13 00:01</div>
+                        </td>
+                        <td>
+                            <strong style="color: hsl(var(--text-primary));">Agus Budiman</strong>
+                            <div style="font-size: 12px; color: hsl(var(--text-secondary)); margin-top: 3px;">agus@buyer.com</div>
+                        </td>
+                        <td>
+                            <span style="font-weight: 600;"><i class="fa-solid fa-store"></i> Galeri Busana Dewi</span>
+                        </td>
+                        <td>
+                            <strong style="color: hsl(var(--text-primary));">Rp 248.000</strong>
+                        </td>
+                        <td>
+                            <strong>GoPay</strong>
+                        </td>
+                        <td>
+                                                            <a href="http://127.0.0.1:8000/storage/proofs/proof_14.jpg" target="_blank" style="display: inline-flex; align-items: center; gap: 5px; font-weight: 700;">
+                                    <i class="fa-solid fa-image"></i> Lihat Bukti
+                                </a>
+                                                    </td>
+                        <td>
+                                                            <span class="badge badge-completed" style="background: rgba(16, 185, 129, 0.15); color: hsl(var(--success));">Diverifikasi</span>
+                                <div style="font-size: 11px; color: hsl(var(--text-secondary)); margin-top: 3px;">Recon: 13 Jul 26 00:51</div>
+                                                    </td>
+                        <td style="text-align: center;">
+                                                            <span style="font-size: 13px; color: hsl(var(--text-secondary)); font-style: italic; font-weight: 500;">Oleh: Dewi Lestari</span>
+                                                    </td>
+                    </tr>
+                                    <tr>
+                        <td>
+                            <strong style="color: hsl(var(--primary)); font-size: 15px;">INV-20260712-0093</strong>
+                            <div style="font-size: 11px; color: hsl(var(--text-secondary)); margin-top: 3px;">Tanggal: 2026-07-12 17:06</div>
+                        </td>
+                        <td>
+                            <strong style="color: hsl(var(--text-primary));">Rudi Hartono</strong>
+                            <div style="font-size: 12px; color: hsl(var(--text-secondary)); margin-top: 3px;">rudi@buyer.com</div>
+                        </td>
+                        <td>
+                            <span style="font-weight: 600;"><i class="fa-solid fa-store"></i> Warung Organik Bu Siti</span>
+                        </td>
+                        <td>
+                            <strong style="color: hsl(var(--text-primary));">Rp 40.000</strong>
+                        </td>
+                        <td>
+                            <strong>ShopeePay</strong>
+                        </td>
+                        <td>
+                                                            <a href="http://127.0.0.1:8000/storage/proofs/proof_93.jpg" target="_blank" style="display: inline-flex; align-items: center; gap: 5px; font-weight: 700;">
+                                    <i class="fa-solid fa-image"></i> Lihat Bukti
+                                </a>
+                                                    </td>
+                        <td>
+                                                            <span class="badge badge-completed" style="background: rgba(16, 185, 129, 0.15); color: hsl(var(--success));">Diverifikasi</span>
+                                <div style="font-size: 11px; color: hsl(var(--text-secondary)); margin-top: 3px;">Recon: 12 Jul 26 18:03</div>
+                                                    </td>
+                        <td style="text-align: center;">
+                                                            <span style="font-size: 13px; color: hsl(var(--text-secondary)); font-style: italic; font-weight: 500;">Oleh: Siti Aminah</span>
+                                                    </td>
+                    </tr>
+                                    <tr>
+                        <td>
+                            <strong style="color: hsl(var(--primary)); font-size: 15px;">INV-20260712-0040</strong>
+                            <div style="font-size: 11px; color: hsl(var(--text-secondary)); margin-top: 3px;">Tanggal: 2026-07-12 08:22</div>
+                        </td>
+                        <td>
+                            <strong style="color: hsl(var(--text-primary));">Bambang Pamungkas</strong>
+                            <div style="font-size: 12px; color: hsl(var(--text-secondary)); margin-top: 3px;">bambang@buyer.com</div>
+                        </td>
+                        <td>
+                            <span style="font-weight: 600;"><i class="fa-solid fa-store"></i> Warung Organik Bu Siti</span>
+                        </td>
+                        <td>
+                            <strong style="color: hsl(var(--text-primary));">Rp 255.000</strong>
+                        </td>
+                        <td>
+                            <strong>OVO</strong>
+                        </td>
+                        <td>
+                                                            <a href="http://127.0.0.1:8000/storage/proofs/proof_40.jpg" target="_blank" style="display: inline-flex; align-items: center; gap: 5px; font-weight: 700;">
+                                    <i class="fa-solid fa-image"></i> Lihat Bukti
+                                </a>
+                                                    </td>
+                        <td>
+                                                            <span class="badge badge-completed" style="background: rgba(16, 185, 129, 0.15); color: hsl(var(--success));">Diverifikasi</span>
+                                <div style="font-size: 11px; color: hsl(var(--text-secondary)); margin-top: 3px;">Recon: 12 Jul 26 08:59</div>
+                                                    </td>
+                        <td style="text-align: center;">
+                                                            <span style="font-size: 13px; color: hsl(var(--text-secondary)); font-style: italic; font-weight: 500;">Oleh: Siti Aminah</span>
+                                                    </td>
+                    </tr>
+                                    <tr>
+                        <td>
+                            <strong style="color: hsl(var(--primary)); font-size: 15px;">INV-20260712-0069</strong>
+                            <div style="font-size: 11px; color: hsl(var(--text-secondary)); margin-top: 3px;">Tanggal: 2026-07-12 01:07</div>
+                        </td>
+                        <td>
+                            <strong style="color: hsl(var(--text-primary));">Adi Nugroho</strong>
+                            <div style="font-size: 12px; color: hsl(var(--text-secondary)); margin-top: 3px;">adi@buyer.com</div>
+                        </td>
+                        <td>
+                            <span style="font-weight: 600;"><i class="fa-solid fa-store"></i> Budi Jaya Elektronik</span>
+                        </td>
+                        <td>
+                            <strong style="color: hsl(var(--text-primary));">Rp 532.000</strong>
+                        </td>
+                        <td>
+                            <strong>ShopeePay</strong>
+                        </td>
+                        <td>
+                                                            <a href="http://127.0.0.1:8000/storage/proofs/proof_69.jpg" target="_blank" style="display: inline-flex; align-items: center; gap: 5px; font-weight: 700;">
+                                    <i class="fa-solid fa-image"></i> Lihat Bukti
+                                </a>
+                                                    </td>
+                        <td>
+                                                            <span class="badge badge-completed" style="background: rgba(16, 185, 129, 0.15); color: hsl(var(--success));">Diverifikasi</span>
+                                <div style="font-size: 11px; color: hsl(var(--text-secondary)); margin-top: 3px;">Recon: 12 Jul 26 01:21</div>
+                                                    </td>
+                        <td style="text-align: center;">
+                                                            <span style="font-size: 13px; color: hsl(var(--text-secondary)); font-style: italic; font-weight: 500;">Oleh: Budi Setiawan</span>
+                                                    </td>
+                    </tr>
+                                    <tr>
+                        <td>
+                            <strong style="color: hsl(var(--primary)); font-size: 15px;">INV-20260711-0055</strong>
+                            <div style="font-size: 11px; color: hsl(var(--text-secondary)); margin-top: 3px;">Tanggal: 2026-07-11 06:14</div>
+                        </td>
+                        <td>
+                            <strong style="color: hsl(var(--text-primary));">Adi Nugroho</strong>
+                            <div style="font-size: 12px; color: hsl(var(--text-secondary)); margin-top: 3px;">adi@buyer.com</div>
+                        </td>
+                        <td>
+                            <span style="font-weight: 600;"><i class="fa-solid fa-store"></i> Galeri Busana Dewi</span>
+                        </td>
+                        <td>
+                            <strong style="color: hsl(var(--text-primary));">Rp 978.000</strong>
+                        </td>
+                        <td>
+                            <strong>GoPay</strong>
+                        </td>
+                        <td>
+                                                            <a href="http://127.0.0.1:8000/storage/proofs/proof_55.jpg" target="_blank" style="display: inline-flex; align-items: center; gap: 5px; font-weight: 700;">
+                                    <i class="fa-solid fa-image"></i> Lihat Bukti
+                                </a>
+                                                    </td>
+                        <td>
+                                                            <span class="badge badge-completed" style="background: rgba(16, 185, 129, 0.15); color: hsl(var(--success));">Diverifikasi</span>
+                                <div style="font-size: 11px; color: hsl(var(--text-secondary)); margin-top: 3px;">Recon: 11 Jul 26 07:13</div>
+                                                    </td>
+                        <td style="text-align: center;">
+                                                            <span style="font-size: 13px; color: hsl(var(--text-secondary)); font-style: italic; font-weight: 500;">Oleh: Dewi Lestari</span>
+                                                    </td>
+                    </tr>
+                                    <tr>
+                        <td>
+                            <strong style="color: hsl(var(--primary)); font-size: 15px;">INV-20260710-0070</strong>
+                            <div style="font-size: 11px; color: hsl(var(--text-secondary)); margin-top: 3px;">Tanggal: 2026-07-10 13:06</div>
+                        </td>
+                        <td>
+                            <strong style="color: hsl(var(--text-primary));">Herman Kartiko</strong>
+                            <div style="font-size: 12px; color: hsl(var(--text-secondary)); margin-top: 3px;">herman@buyer.com</div>
+                        </td>
+                        <td>
+                            <span style="font-weight: 600;"><i class="fa-solid fa-store"></i> Budi Jaya Elektronik</span>
+                        </td>
+                        <td>
+                            <strong style="color: hsl(var(--text-primary));">Rp 335.000</strong>
+                        </td>
+                        <td>
+                            <strong>Transfer Bank Mandiri</strong>
+                        </td>
+                        <td>
+                                                            <a href="http://127.0.0.1:8000/storage/proofs/proof_70.jpg" target="_blank" style="display: inline-flex; align-items: center; gap: 5px; font-weight: 700;">
+                                    <i class="fa-solid fa-image"></i> Lihat Bukti
+                                </a>
+                                                    </td>
+                        <td>
+                                                            <span class="badge badge-completed" style="background: rgba(16, 185, 129, 0.15); color: hsl(var(--success));">Diverifikasi</span>
+                                <div style="font-size: 11px; color: hsl(var(--text-secondary)); margin-top: 3px;">Recon: 10 Jul 26 14:05</div>
+                                                    </td>
+                        <td style="text-align: center;">
+                                                            <span style="font-size: 13px; color: hsl(var(--text-secondary)); font-style: italic; font-weight: 500;">Oleh: Budi Setiawan</span>
+                                                    </td>
+                    </tr>
+                            </tbody>
+        </table>
+    </div>
+
+    <div style="display: flex; justify-content: center; margin-top: 20px;">
+        <nav role="navigation" aria-label="Pagination Navigation" class="flex items-center justify-between">
+        <div class="flex justify-between flex-1 sm:hidden">
+                            <span class="relative inline-flex items-center px-4 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 cursor-default leading-5 rounded-md dark:text-gray-600 dark:bg-gray-800 dark:border-gray-600">
+                    &laquo; Previous
+                </span>
+            
+                            <a href="http://127.0.0.1:8000/admin/payments?page=2" class="relative inline-flex items-center px-4 py-2 ml-3 text-sm font-medium text-gray-700 bg-white border border-gray-300 leading-5 rounded-md hover:text-gray-500 focus:outline-none focus:ring ring-gray-300 focus:border-blue-300 active:bg-gray-100 active:text-gray-700 transition ease-in-out duration-150 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-300 dark:focus:border-blue-700 dark:active:bg-gray-700 dark:active:text-gray-300">
+                    Next &raquo;
+                </a>
+                    </div>
+
+        <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+            <div>
+                <p class="text-sm text-gray-700 leading-5 dark:text-gray-400">
+                    Showing
+                                            <span class="font-medium">1</span>
+                        to
+                        <span class="font-medium">10</span>
+                                        of
+                    <span class="font-medium">90</span>
+                    results
+                </p>
+            </div>
+
+            <div>
+                <span class="relative z-0 inline-flex rtl:flex-row-reverse shadow-sm rounded-md">
+                    
+                                            <span aria-disabled="true" aria-label="&amp;laquo; Previous">
+                            <span class="relative inline-flex items-center px-2 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 cursor-default rounded-l-md leading-5 dark:bg-gray-800 dark:border-gray-600" aria-hidden="true">
+                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd" />
+                                </svg>
+                            </span>
+                        </span>
+                    
+                    
+                                            
+                        
+                        
+                                                                                                                        <span aria-current="page">
+                                        <span class="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-500 bg-white border border-gray-300 cursor-default leading-5 dark:bg-gray-800 dark:border-gray-600">1</span>
+                                    </span>
+                                                                                                                                <a href="http://127.0.0.1:8000/admin/payments?page=2" class="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-700 bg-white border border-gray-300 leading-5 hover:text-gray-500 focus:z-10 focus:outline-none focus:ring ring-gray-300 focus:border-blue-300 active:bg-gray-100 active:text-gray-700 transition ease-in-out duration-150 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-400 dark:hover:text-gray-300 dark:active:bg-gray-700 dark:focus:border-blue-800" aria-label="Go to page 2">
+                                        2
+                                    </a>
+                                                                                                                                <a href="http://127.0.0.1:8000/admin/payments?page=3" class="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-700 bg-white border border-gray-300 leading-5 hover:text-gray-500 focus:z-10 focus:outline-none focus:ring ring-gray-300 focus:border-blue-300 active:bg-gray-100 active:text-gray-700 transition ease-in-out duration-150 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-400 dark:hover:text-gray-300 dark:active:bg-gray-700 dark:focus:border-blue-800" aria-label="Go to page 3">
+                                        3
+                                    </a>
+                                                                                                                                <a href="http://127.0.0.1:8000/admin/payments?page=4" class="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-700 bg-white border border-gray-300 leading-5 hover:text-gray-500 focus:z-10 focus:outline-none focus:ring ring-gray-300 focus:border-blue-300 active:bg-gray-100 active:text-gray-700 transition ease-in-out duration-150 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-400 dark:hover:text-gray-300 dark:active:bg-gray-700 dark:focus:border-blue-800" aria-label="Go to page 4">
+                                        4
+                                    </a>
+                                                                                                                                <a href="http://127.0.0.1:8000/admin/payments?page=5" class="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-700 bg-white border border-gray-300 leading-5 hover:text-gray-500 focus:z-10 focus:outline-none focus:ring ring-gray-300 focus:border-blue-300 active:bg-gray-100 active:text-gray-700 transition ease-in-out duration-150 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-400 dark:hover:text-gray-300 dark:active:bg-gray-700 dark:focus:border-blue-800" aria-label="Go to page 5">
+                                        5
+                                    </a>
+                                                                                                                                <a href="http://127.0.0.1:8000/admin/payments?page=6" class="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-700 bg-white border border-gray-300 leading-5 hover:text-gray-500 focus:z-10 focus:outline-none focus:ring ring-gray-300 focus:border-blue-300 active:bg-gray-100 active:text-gray-700 transition ease-in-out duration-150 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-400 dark:hover:text-gray-300 dark:active:bg-gray-700 dark:focus:border-blue-800" aria-label="Go to page 6">
+                                        6
+                                    </a>
+                                                                                                                                <a href="http://127.0.0.1:8000/admin/payments?page=7" class="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-700 bg-white border border-gray-300 leading-5 hover:text-gray-500 focus:z-10 focus:outline-none focus:ring ring-gray-300 focus:border-blue-300 active:bg-gray-100 active:text-gray-700 transition ease-in-out duration-150 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-400 dark:hover:text-gray-300 dark:active:bg-gray-700 dark:focus:border-blue-800" aria-label="Go to page 7">
+                                        7
+                                    </a>
+                                                                                                                                <a href="http://127.0.0.1:8000/admin/payments?page=8" class="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-700 bg-white border border-gray-300 leading-5 hover:text-gray-500 focus:z-10 focus:outline-none focus:ring ring-gray-300 focus:border-blue-300 active:bg-gray-100 active:text-gray-700 transition ease-in-out duration-150 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-400 dark:hover:text-gray-300 dark:active:bg-gray-700 dark:focus:border-blue-800" aria-label="Go to page 8">
+                                        8
+                                    </a>
+                                                                                                                                <a href="http://127.0.0.1:8000/admin/payments?page=9" class="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-700 bg-white border border-gray-300 leading-5 hover:text-gray-500 focus:z-10 focus:outline-none focus:ring ring-gray-300 focus:border-blue-300 active:bg-gray-100 active:text-gray-700 transition ease-in-out duration-150 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-400 dark:hover:text-gray-300 dark:active:bg-gray-700 dark:focus:border-blue-800" aria-label="Go to page 9">
+                                        9
+                                    </a>
+                                                                                                        
+                    
+                                            <a href="http://127.0.0.1:8000/admin/payments?page=2" rel="next" class="relative inline-flex items-center px-2 py-2 -ml-px text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-r-md leading-5 hover:text-gray-400 focus:z-10 focus:outline-none focus:ring ring-gray-300 focus:border-blue-300 active:bg-gray-100 active:text-gray-500 transition ease-in-out duration-150 dark:bg-gray-800 dark:border-gray-600 dark:active:bg-gray-700 dark:focus:border-blue-800" aria-label="Next &amp;raquo;">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
+                            </svg>
+                        </a>
+                                    </span>
+            </div>
+        </div>
+    </nav>
+
+    </div>
+</div>
+                </main>
+            </div>
+            
+    </body>
+</html>
