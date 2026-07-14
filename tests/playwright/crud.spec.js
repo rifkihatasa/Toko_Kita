@@ -2,6 +2,21 @@ import { test, expect } from '@playwright/test';
 import path from 'path';
 import fs from 'fs';
 
+// Minimal valid 1x1 pixel PNG (PNG signature + IHDR + IDAT + IEND)
+const MINIMAL_PNG = Buffer.from(
+  '89504e470d0a1a0a0000000d49484452000000010000000108020000009001' +
+  '2e00000000c4944415478016360f8cfc00000000200016b28b330000000049454e44ae426082',
+  'hex'
+);
+
+const DUMMY_IMAGE_PATH = path.join(process.cwd(), 'tests', 'dummy.png');
+
+// Buat dummy PNG sekali sebelum semua test
+test.beforeAll(async () => {
+  fs.mkdirSync(path.dirname(DUMMY_IMAGE_PATH), { recursive: true });
+  fs.writeFileSync(DUMMY_IMAGE_PATH, MINIMAL_PNG);
+});
+
 test.describe('End-to-End E-Commerce Flow Tests', () => {
 
   const testProductName = 'Produk Test E2E Playwright ' + Date.now();
@@ -107,15 +122,8 @@ test.describe('End-to-End E-Commerce Flow Tests', () => {
     await page.selectOption('select[name="payment_method"]', 'Transfer Bank Mandiri');
     // Input amount adalah readonly — tidak perlu di-fill, nilai sudah otomatis dari grand_total
     
-    // Create a dummy image for upload
-    const dummyFilePath = path.join(process.cwd(), 'tests', 'dummy.png');
-    // Pastikan folder tests/ ada dan buat dummy file untuk upload
-    if (!fs.existsSync(path.dirname(dummyFilePath))) {
-        fs.mkdirSync(path.dirname(dummyFilePath), { recursive: true });
-    }
-    fs.writeFileSync(dummyFilePath, 'dummy content');
-    
-    await page.setInputFiles('input[name="payment_proof"]', dummyFilePath);
+    // Unggah bukti pembayaran (dummy PNG valid)
+    await page.setInputFiles('input[name="payment_proof"]', DUMMY_IMAGE_PATH);
     await page.click('button:has-text("Unggah Bukti Pembayaran")');
     await expect(page.locator('.alert-success')).toContainText('Bukti pembayaran berhasil diunggah');
 
