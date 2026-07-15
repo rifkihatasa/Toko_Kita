@@ -14,4 +14,15 @@ class Authenticate extends Middleware
     {
         return $request->expectsJson() ? null : route('login');
     }
+
+    /**
+     * Handle an unauthenticated user.
+     */
+    protected function unauthenticated($request, array $guards)
+    {
+        if (! $request->expectsJson()) {
+            session()->flash('error', 'Silakan login terlebih dahulu.');
+        }
+        parent::unauthenticated($request, $guards);
+    }
 }

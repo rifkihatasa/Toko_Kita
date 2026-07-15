@@ -151,17 +151,14 @@ test.describe('End-to-End E-Commerce Flow Tests', () => {
     await page.fill('#email', 'budi@seller.com');
     await page.fill('#password', 'password');
     await page.click('button[type="submit"]');
-    await page.goto('/penjual/orders');
-    
-    // Process Order
-    await page.click(`a[href*="/penjual/orders/"] >> nth=0`);
-    await page.click('button:has-text("Proses Pesanan")');
-    await expect(page.locator('.alert-success')).toContainText('Status pesanan berhasil diperbarui');
+    await page.goto(`/penjual/orders/${orderId}`);
+    await page.click('button:has-text("Mulai Proses Kemas Barang")');
+    await expect(page.locator('.alert-success')).toContainText('Status pesanan diperbarui menjadi diproses');
     
     // Ship Order
-    await page.fill('input[name="shipping_receipt_number"]', 'JNE1234567890');
-    await page.click('button:has-text("Kirim Pesanan")');
-    await expect(page.locator('.alert-success')).toContainText('Nomor resi pengiriman berhasil dimasukkan');
+    await page.fill('input[name="receipt_number"]', 'JNE1234567890');
+    await page.click('button:has-text("Daftarkan Resi & Kirim Barang")');
+    await expect(page.locator('.alert-success')).toContainText('Nomor resi pengiriman berhasil ditambahkan');
     // Seller logout: sidebar menggunakan button 'Logout'
     await page.click('button:has-text("Logout")');
 
